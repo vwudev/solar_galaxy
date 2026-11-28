@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Solar Galaxy – Chế độ Game</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#cfefff;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;font:11px/1.4 ui-monospace,Consolas,monospace;text-shadow:0 0 5px #00e5ff;z-index:2}
+.p{position:absolute;background:rgba(4,12,24,.7);border:1px solid rgba(0,229,255,.32);border-radius:8px;padding:5px 8px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#st{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:230px;max-width:calc(100vw - 135px);box-sizing:border-box}
+#mis{display:none;left:max(8px,env(safe-area-inset-left));top:108px;width:185px;z-index:5;box-sizing:border-box}#mis .ok{color:#6dff9c}
+#msg{position:absolute;top:30%;width:100%;text-align:center;font-size:15px;color:#ffd54a;opacity:0;transition:opacity .4s;padding:0 12px;box-sizing:border-box}
+.lb{position:absolute;transform:translate(-50%,-50%);font-size:10px;color:#9fe;white-space:nowrap;opacity:.85}
+.lb.t{color:#ffb300;font-size:12px;opacity:1;text-shadow:0 0 6px #ffb300}
+.mk{position:absolute;transform:translate(-50%,-50%);font-size:20px;font-weight:700}
+
+/* Điều khiển phía dưới */
+#ctl{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px;z-index:4;pointer-events:none}
+#ctl .g,#ctl button,#ctl input{pointer-events:auto}
+.g{display:flex;flex-direction:column;gap:5px}.r{display:flex;gap:5px;flex-wrap:wrap}
+button{font:600 12px system-ui;min-width:38px;height:38px;border-radius:9px;border:1px solid rgba(0,229,255,.5);background:rgba(4,20,34,.82);color:#bff;touch-action:manipulation;cursor:pointer}
+button.on{background:#00e5ff;color:#012}
+#thrW{background:rgba(4,12,24,.74);border:1px solid rgba(0,229,255,.32);border-radius:9px;padding:5px 8px;font-size:11px;width:190px;box-sizing:border-box;backdrop-filter:blur(4px)}
+#thr{width:100%;display:block;margin:4px 0}
+
+/* Thanh công cụ góc trên bên phải */
+#top{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:5px;z-index:4}
+a.nav{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 8px;box-sizing:border-box;border-radius:9px;border:1px solid rgba(0,229,255,.5);background:rgba(4,20,34,.82);color:#bff;font:600 12px system-ui;text-decoration:none}
+#top button{min-width:36px;height:36px}
+#flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none;transition:opacity .6s;z-index:8}
+#menu{position:fixed;inset:0;background:rgba(0,0,10,.88);display:flex;align-items:center;justify-content:center;text-align:center;z-index:9;overflow:auto}
+#menu .b{max-width:520px;padding:18px;font-size:14px;line-height:1.5}
+#menu h1{margin:0 0 6px;color:#00e5ff;letter-spacing:2px}
+#menu small{display:block;opacity:.75;margin:8px 0}
+#go{background:#00e5ff;color:#012;font-size:17px;padding:0 32px;height:46px}
+
+/* Thanh đổi góc nhìn */
+#viewBar{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 42px);display:flex;flex-direction:column;gap:4px;z-index:4}
+#viewBar button{min-width:44px;height:32px;font:700 10px/1 system-ui;padding:0 4px;letter-spacing:.4px}
+
+/* ===== VIEW SYSTEM / COCKPIT ===== */
+#cockpit{position:fixed;inset:0;display:none;pointer-events:none;font:11px/1.35 ui-monospace,Consolas,monospace;color:#8ff;text-shadow:0 0 5px #00e5ff;z-index:2}
+body.view-pilot #cockpit{display:block}
+.ck-glass{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(0,8,18,.55) 82%,rgba(0,4,10,.92) 100%),linear-gradient(180deg,rgba(0,229,255,.06),transparent 22%,transparent 78%,rgba(0,229,255,.08))}
+.ck-strut{position:absolute;top:0;width:clamp(30px,8vw,110px);height:58%;background:linear-gradient(90deg,#05080d,#0d1822 55%,#05080d);border:1px solid rgba(0,229,255,.18);transform-origin:top}
+.ck-strut.l{left:-3vw;transform:skewX(22deg)}.ck-strut.r{right:-3vw;transform:skewX(-22deg)}
+.ck-dash{position:absolute;left:0;right:0;bottom:0;height:16%;min-height:74px;background:linear-gradient(180deg,rgba(5,12,20,0),rgba(5,12,20,.92) 40%,#050a10);clip-path:polygon(0 40%,16% 0,84% 0,100% 40%,100% 100%,0 100%)}
+.ck-hdg{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));width:min(240px,38vw);height:20px;transform:translateX(-50%);overflow:hidden;border:1px solid rgba(0,229,255,.35);border-radius:4px;background:rgba(2,14,26,.55);-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+.ck-tape{position:absolute;left:0;top:0;height:100%;will-change:transform}
+.ck-tape i{position:absolute;top:3px;width:1px;height:7px;background:#8ff;font-style:normal}
+.ck-tape i.mj{height:5px}.ck-tape i.mj b{position:absolute;top:7px;left:-12px;width:25px;text-align:center;font:9px ui-monospace,monospace}
+.ck-cur{position:absolute;left:50%;bottom:0;width:0;height:0;margin-left:-4px;border:4px solid transparent;border-bottom-color:#ffd54a}
+.ck-hv{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 24px);transform:translateX(-50%);white-space:nowrap;font-size:10px}
+.ck-ret{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border:1.5px solid rgba(0,229,255,.55);border-radius:50%;background:radial-gradient(circle,#00e5ff 0 2px,transparent 3px)}
+.ck-side{position:absolute;top:38%;padding:5px 7px;width:112px;box-sizing:border-box;background:rgba(2,14,26,.55);border:1px solid rgba(0,229,255,.3);border-radius:6px}
+.ck-side.l{left:max(8px,env(safe-area-inset-left))}.ck-side.r{right:calc(max(8px,env(safe-area-inset-right)) + 52px)}
+.ck-side b{color:#e8ffff}.ck-bar{display:block;height:4px;margin-top:2px;background:rgba(0,229,255,.15)}.ck-bar i{display:block;height:100%;width:0;background:#00e5ff}
+.ck-adi{position:absolute;left:50%;bottom:146px;width:54px;height:54px;margin-left:-27px;border-radius:50%;overflow:hidden;border:2px solid rgba(0,229,255,.6);background:#06101c}
+#ckHor{position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:linear-gradient(#1b4b7c 50%,#5b3b1d 50%)}
+.ck-adi::after{content:"";position:absolute;left:9px;right:9px;top:26px;height:2px;background:#ffd54a}
+.ck-stat{position:absolute;left:50%;bottom:122px;transform:translateX(-50%);padding:2px 10px;border:1px solid;border-radius:99px;white-space:nowrap;background:rgba(2,14,26,.6);font-size:10px}
+.ck-stat.acc{color:#6dff9c}.ck-stat.brk{color:#ffb300}.ck-stat.warn{color:#ff6b6b}
+.ck-tgt{position:absolute;left:0;top:0;color:#ffb300;text-shadow:0 0 6px #ffb300;will-change:transform}
+.ck-dm{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border:2px solid #ffb300;transform:rotate(45deg);box-sizing:border-box}
+.ck-ar{display:none;position:absolute;left:-9px;top:-12px;font-size:18px;line-height:24px}
+.ck-tgt.off .ck-ar{display:block}.ck-tgt.off .ck-dm{display:none}
+.ck-tt{position:absolute;left:16px;top:-8px;white-space:nowrap;font-size:10px}
+
+/* Tối ưu bố cục Mobile dọc & ngang */
+@media (max-width:768px){
+  #hud{font-size:10px;line-height:1.35}
+  #st{padding:4px 7px;width:195px;max-width:calc(100vw - 108px)}
+  #mis{top:96px;width:165px;padding:4px 7px}
+  #top{flex-direction:column;gap:4px}
+  a.nav,#top button{min-width:34px;height:34px;font-size:11px;padding:0 6px}
+  #viewBar{top:calc(max(8px,env(safe-area-inset-top)) + 194px);gap:3px}
+  #viewBar button{min-width:36px;height:30px;font-size:9px;padding:0 2px}
+  #ctl{padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:4px}
+  button{min-width:33px;height:33px;font-size:11px;border-radius:8px;padding:0 5px}
+  #thrW{padding:4px 6px;font-size:10px;width:146px}
+  #sasR button{font-size:10px;padding:0 5px;height:30px}
+  .ck-hdg{top:96px;width:160px}
+  .ck-hv{top:120px;font-size:9.5px}
+  .ck-side{top:34%;padding:4px 6px;width:96px;font-size:9.5px}
+  .ck-side.r{right:calc(max(8px,env(safe-area-inset-right)) + 42px)}
+  .ck-adi{bottom:118px;width:44px;height:44px;margin-left:-22px}
+  .ck-adi::after{top:21px}
+  .ck-stat{bottom:96px;font-size:9.5px;padding:1px 8px}
+}
+@media (max-width:420px){
+  #st{font-size:9.5px;width:180px}
+  #sasR{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;width:146px}
+  #sasR button{width:100%}
+}
+@media (max-height:480px){
+  .ck-x{display:none}
+  .ck-adi{bottom:82px;width:42px;height:42px;margin-left:-21px}
+  .ck-adi::after{top:20px}
+  .ck-stat{bottom:62px}
+  .ck-side{top:30%}
+  #viewBar{flex-direction:row;top:max(8px,env(safe-area-inset-top));right:calc(max(8px,env(safe-area-inset-right)) + 195px)}
+  #top{flex-direction:row}
+}
+</style>
+<link rel="stylesheet" href="asset/solar-galaxy.css">
+</head>
+<body>
+<div id="engine-error" class="engine-error" role="alert"><div><h2>Không thể tải bộ máy 3D</h2><p>Trình duyệt chưa tải được Three.js. Hãy kiểm tra kết nối mạng hoặc thử tải lại trang.</p><a href="index.html" style="color:#43e8ff">Quay về trang khám phá 2D</a></div></div>
+<div id="cockpit" aria-hidden="true">
+  <div class="ck-glass"></div><div class="ck-strut l"></div><div class="ck-strut r"></div><div class="ck-dash"></div>
+  <div id="ckHdgBox" class="ck-hdg"><div id="ckTape" class="ck-tape"></div><i class="ck-cur"></i></div><div id="ckHdg" class="ck-hv"></div>
+  <div class="ck-ret"></div>
+  <div class="ck-side l"><div>TỐC ĐỘ <b id="ckSpd">0</b> km/s</div><div class="ck-x">TC <b id="ckRef">–</b></div><div>ĐỘ CAO <b id="ckAlt">–</b></div><div>GA <b id="ckThr">0%</b><span class="ck-bar"><i id="ckThrBar"></i></span></div></div>
+  <div class="ck-side r"><div>GIA TỐC <b id="ckAcc">0</b></div><div>ETA <b id="ckEta">–</b></div><div>SAS <b id="ckSas">–</b></div></div>
+  <div class="ck-adi"><div id="ckHor"></div></div><div id="ckStat" class="ck-stat">TRÔI TỰ DO</div>
+  <div id="ckTgt" class="ck-tgt"><i class="ck-dm"></i><span id="ckAr" class="ck-ar">➤</span><span id="ckTgtT" class="ck-tt"></span></div>
+</div>
+<div id="hud">
+  <div id="st" class="p" role="status" aria-live="polite"></div>
+  <div id="mis" class="p"></div>
+  <div id="msg"></div>
+  <div id="lbs"></div>
+</div>
+<div id="flash"></div>
+<div id="top">
+  <a class="nav" href="galaxy_3d.html" title="Về chế độ 3D">🌌 3D</a><a class="nav" href="index.html" title="Về trang chủ 2D">🏠</a>
+  <button id="bMis" aria-label="Hiện hoặc ẩn nhiệm vụ" title="Hiện hoặc ẩn nhiệm vụ">📋</button><button id="bTgt" aria-label="Chuyển mục tiêu" title="Chuyển mục tiêu">🎯</button><button id="bCam" aria-label="Đổi khoảng cách camera" title="Đổi khoảng cách camera">📷</button>
+</div>
+<div id="viewBar" role="group" aria-label="Góc nhìn camera">
+  <button data-v="external" class="on" aria-pressed="true" title="Toàn cảnh tàu từ phía sau (C)">EXT</button><button data-v="front" aria-pressed="false" title="Góc điện ảnh từ phía trước (C)">FRONT</button><button data-v="pilot" aria-pressed="false" title="Buồng lái ảo (C)">PILOT</button>
+  <button id="bOrb" aria-pressed="false" aria-label="Kéo để xoay camera thay vì lái tàu" title="Bật: kéo = xoay camera (không lái tàu)">🔄</button><button id="bRec" aria-label="Căn giữa camera" title="Căn giữa camera (R)">⌖</button>
+</div>
+<div id="ctl">
+  <div class="g">
+    <div id="thrW">GA <b id="thrV">0</b>%<input id="thr" type="range" min="0" max="100" value="0" aria-label="Mức lực đẩy">
+      <div class="r"><button id="bMax" aria-label="Đẩy tối đa" title="Đẩy tối đa">MAX</button><button id="bCut" aria-label="Ngắt động cơ" title="Ngắt động cơ">CẮT</button></div></div>
+    <div class="r" id="sasR"><button data-s="free">TỰ DO</button><button data-s="pro">PRO ⊕</button><button data-s="retro">RETRO ⊖</button><button data-s="tgt">MỤC TIÊU</button></div>
+  </div>
+  <div class="g" style="align-items:flex-end">
+    <div class="r"><button id="bRl" aria-label="Xoay trái" title="Xoay trái">⟲</button><button id="bRr" aria-label="Xoay phải" title="Xoay phải">⟳</button></div>
+    <div class="r"><button id="bWm" aria-label="Giảm tốc độ mô phỏng" title="Giảm tốc độ mô phỏng">⏪</button><button id="bWp" aria-label="Tăng tốc độ mô phỏng" title="Tăng tốc độ mô phỏng">⏩</button></div>
+  </div>
+</div>
+<div id="menu"><div class="b">
+  <h1>SOLAR FLIGHT</h1>
+  <div id="sub">Mô phỏng cơ học quỹ đạo với động cơ năng lượng vô hạn. Nhiệm vụ: đạt quỹ đạo ổn định quanh Mặt Trăng và 8 hành tinh.</div>
+  <small><b>Cảm ứng / chuột:</b> kéo trên màn hình để xoay hướng · thanh GA = lực đẩy · SAS tự giữ hướng · ⏪⏩ tua thời gian.<br>
+  <b>Bàn phím:</b> W/S/A/D xoay · Q/E lăn · Shift/Ctrl tăng/giảm ga · Z/X ga tối đa/cắt · 1-4 SAS · T mục tiêu · , . tua thời gian · M nhiệm vụ · C đổi góc nhìn · V gần/xa.</small>
+  <button id="go">BẮT ĐẦU</button>
+  <small><a href="galaxy_3d.html" style="color:#8ef">🌌 Chế độ 3D</a> · <a href="index.html" style="color:#8ef">🏠 Trang 2D</a></small>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';}else{document.documentElement.classList.add('three-unavailable');}"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/libs/meshopt_decoder.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js'"></script>
+<script>
+//#PHYS
+// ===================== HẰNG SỐ & DỮ LIỆU (NASA/JPL) =====================
+const D2R = Math.PI/180, G0 = 9.80665;              // m/s²
+const GM_SUN = 132712440018;                        // km³/s²
+const J2000 = Date.UTC(2000,0,1,12);
+const DEF = [
+ ['Sao Thủy',22032,2439.7,57.91e6,.2056,7.005,48.33,77.46,252.25,87.969,'mercury',0xb0b0b0,1407.6,null],
+ ['Sao Kim',324859,6051.8,108.21e6,.0067,3.39,76.68,131.53,181.98,224.701,'venus',0xe8cda0,-5832.5,[65,15.9,250]],
+ ['Trái Đất',398600.4,6371,149.6e6,.0167,0,-11.26,102.95,100.46,365.256,'earth',0x4d9de0,23.9345,[1.225,8.5,100]],
+ ['Mặt Trăng',4902.8,1737.4,384400,.0549,5.145,125.08,83.23,218.19,27.3217,'moon',0xaaaaaa,655.7,null,'Trái Đất'],
+ ['Sao Hỏa',42828.4,3389.5,227.92e6,.0935,1.85,49.56,336.04,355.45,686.98,'mars',0xc1440e,24.6229,[.02,11.1,80]],
+ ['Sao Mộc',126686534,69911,778.57e6,.0489,1.304,100.46,14.75,34.40,4332.589,'jupiter',0xd4a06a,9.925,[.16,27,500],null,1],
+ ['Sao Thổ',37931187,58232,1433.53e6,.0565,2.485,113.67,92.43,49.94,10759.22,'saturn',0xe8d5a3,10.656,[.19,59.5,800],null,1],
+ ['Sao Thiên Vương',5793939,25362,2872.46e6,.0457,.772,74.02,170.96,313.23,30685.4,'uranus',0x7ec8e3,-17.24,[.42,27.7,300],null,1],
+ ['Sao Hải Vương',6836529,24622,4495.06e6,.0113,1.769,131.78,44.97,304.88,60189,'neptune',0x3b5ba5,16.11,[.45,20,300],null,1],
+];
+const bodies = [{name:'Mặt Trời',GM:GM_SUN,R:695700,pos:new THREE.Vector3(),vel:new THREE.Vector3(),soi:Infinity,sun:true,top:0}];
+DEF.forEach(d => {
+  const [name,GM,R,a,e,i,Om,vp,L,T,tex,color,rot,atm,parent,gas] = d;
+  const w = (vp-Om)*D2R, O = Om*D2R, ii = i*D2R;
+  const P = [Math.cos(w)*Math.cos(O)-Math.sin(w)*Math.sin(O)*Math.cos(ii), Math.cos(w)*Math.sin(O)+Math.sin(w)*Math.cos(O)*Math.cos(ii), Math.sin(w)*Math.sin(ii)];
+  const Q = [-Math.sin(w)*Math.cos(O)-Math.cos(w)*Math.sin(O)*Math.cos(ii), -Math.sin(w)*Math.sin(O)+Math.cos(w)*Math.cos(O)*Math.cos(ii), Math.cos(w)*Math.sin(ii)];
+  const par = parent ? bodies.find(b => b.name === parent) : bodies[0];
+  bodies.push({name,GM,R,a,e,P,Q,T,M0:(L-vp)*D2R,tex,color,rot,atm,gas,parent:par,
+    n:2*Math.PI/(T*86400), soi:a*Math.pow(GM/par.GM, .4), top:atm?atm[2]:5,
+    pos:new THREE.Vector3(), vel:new THREE.Vector3()});
+});
+const planets = bodies.slice(1);
+
+function kepler(b, t, outP, outV) {
+  const M = (b.M0 + b.n*t) % (2*Math.PI);
+  let E = M + b.e*Math.sin(M);
+  for (let k = 0; k < 7; k++) E -= (E - b.e*Math.sin(E) - M)/(1 - b.e*Math.cos(E));
+  const cE = Math.cos(E), sE = Math.sin(E), sq = Math.sqrt(1-b.e*b.e), f = 1-b.e*cE;
+  const xp = b.a*(cE-b.e), yp = b.a*sq*sE, vx = -b.a*b.n*sE/f, vy = b.a*b.n*sq*cE/f;
+  const ex = b.P[0]*xp+b.Q[0]*yp, ey = b.P[1]*xp+b.Q[1]*yp, ez = b.P[2]*xp+b.Q[2]*yp;
+  const fx = b.P[0]*vx+b.Q[0]*vy, fy = b.P[1]*vx+b.Q[1]*vy, fz = b.P[2]*vx+b.Q[2]*vy;
+  outP.set(ex, ez, -ey); outV.set(fx, fz, -fy);
+}
+const _p = new THREE.Vector3(), _v = new THREE.Vector3();
+function updateBodies(t) {
+  planets.forEach(b => {
+    kepler(b, t, _p, _v);
+    b.pos.copy(b.parent.pos).add(_p); b.vel.copy(b.parent.vel).add(_v);
+  });
+}
+
+// ===================== PHI THUYỀN =====================
+// Tăng lực đẩy động cơ (1.2e7 N) và loại bỏ giới hạn nhiên liệu để bay tốc độ cao thoải mái
+const ENGINE = {F:1.2e7, mass:50000};
+const ship = {pos:new THREE.Vector3(), vel:new THREE.Vector3(), acc:new THREE.Vector3(),
+  thr:0, landed:null, ldir:new THREE.Vector3(), crashMsg:null};
+let tSec = (Date.now()-J2000)/1000;
+
+const _d = new THREE.Vector3(), _a = new THREE.Vector3(), _fw = new THREE.Vector3();
+function accel(pos, vel, out, heatOut) {
+  out.set(0,0,0);
+  for (const b of bodies) {
+    _d.copy(b.pos).sub(pos);
+    const r2 = _d.lengthSq(), r = Math.sqrt(r2);
+    out.addScaledVector(_d, b.GM/(r2*r));
+    if (b.atm && r < b.R + b.atm[2]) {
+      const h = r - b.R, rho = b.atm[0]*Math.exp(-h/b.atm[1]);
+      _a.copy(vel).sub(b.vel); const vms = _a.length()*1000;
+      const drag = 0.5*rho*vms*vms*8/ENGINE.mass/1000;
+      if (vms > 0) out.addScaledVector(_a, -drag/(vms/1000));
+      const q = 1.7415e-4*Math.sqrt(rho/2)*vms*vms*vms;
+      if (q > heatOut.q) heatOut.q = q;
+    }
+  }
+  if (ship.thr > 0) out.addScaledVector(_fw, ship.thr*ENGINE.F/ENGINE.mass/1000);
+}
+const heat = {q:0}, _acc2 = new THREE.Vector3();
+function maxStep() {
+  let h = ship.thr > 0 ? 1 : 1e9;
+  for (const b of bodies) { const d = b.pos.distanceTo(ship.pos); h = Math.min(h, .02*Math.sqrt(d*d*d/b.GM));
+    if (d < b.R*3) h = Math.min(h, Math.max(.02*(d-b.R)/(_a.copy(ship.vel).sub(b.vel).length()+1e-4), 1e-3)); }
+  return Math.max(h, 1e-3);
+}
+function advance(h) {
+  if (ship.landed) {
+    const b = ship.landed; tSec += h; updateBodies(tSec);
+    ship.pos.copy(b.pos).addScaledVector(ship.ldir, b.R); ship.vel.copy(b.vel);
+    const g = b.GM/(b.R*b.R), ta = ship.thr*ENGINE.F/ENGINE.mass/1000;
+    if (ta > g*1.02) { ship.landed = null; ship.pos.addScaledVector(ship.ldir, .002); }
+    return;
+  }
+  ship.pos.addScaledVector(ship.vel, h).addScaledVector(ship.acc, .5*h*h);
+  tSec += h; updateBodies(tSec);
+  heat.q = 0; accel(ship.pos, ship.vel, _acc2, heat);
+  ship.vel.addScaledVector(ship.acc, .5*h).addScaledVector(_acc2, .5*h); ship.acc.copy(_acc2);
+  if (heat.q > 1.5e7) { ship.crashMsg = 'Lá chắn nhiệt cháy rụi khi vào khí quyển'; return; }
+  for (const b of bodies) {
+    const r = b.pos.distanceTo(ship.pos);
+    if (r < b.R) {
+      const vr = _a.copy(ship.vel).sub(b.vel).length();
+      if (!b.sun && !b.gas && vr < .02) {
+        ship.landed = b; ship.ldir.copy(ship.pos).sub(b.pos).normalize(); ship.vel.copy(b.vel);
+        ship.pos.copy(b.pos).addScaledVector(ship.ldir, b.R); ship.thr = 0; ship.justLanded = b; return;
+      }
+      ship.crashMsg = b.sun ? 'Bị Mặt Trời thiêu rụi' : b.gas ? 'Bị áp suất khí quyển nghiền nát' : 'Va chạm ' + (vr*1000).toFixed(0) + ' m/s vào ' + b.name;
+      return;
+    }
+  }
+}
+function refBody() {
+  let best = bodies[0];
+  for (const b of planets) if (b.pos.distanceTo(ship.pos) < b.soi && b.soi < best.soi) best = b;
+  return best;
+}
+const _r = new THREE.Vector3(), _w = new THREE.Vector3(), _h = new THREE.Vector3(), _e = new THREE.Vector3();
+function elements(b) {
+  _r.copy(ship.pos).sub(b.pos); _w.copy(ship.vel).sub(b.vel);
+  const r = _r.length(), v = _w.length(), mu = b.GM;
+  if (!Number.isFinite(r) || r < 1e-9 || !Number.isFinite(mu) || mu <= 0) {
+    return {r: Number.isFinite(r) ? r : 0, v, eps: Infinity, e: Infinity, rp: 0, ra: Infinity, alt: -b.R};
+  }
+  const eps = v*v/2 - mu/r;
+  _h.copy(_r).cross(_w);
+  _e.copy(_w).cross(_h).multiplyScalar(1/mu).addScaledVector(_r, -1/r);
+  const e = _e.length(), p = _h.lengthSq()/mu;
+  const rp = p/(1+e);
+  const ra = eps < -1e-12 && e < 1 ? p/(1-e) : Infinity;
+  return {r, v, eps, e, rp, ra, alt:r-b.R};
+}
+function isMissionOrbitCandidate(body, orbit) {
+  return Boolean(body && !body.sun && !ship.landed && orbit &&
+    Number.isFinite(orbit.eps) && orbit.eps < 0 &&
+    Number.isFinite(orbit.rp) && orbit.rp > body.R + body.top);
+}
+function spawn() {
+  const E = bodies.find(b => b.name === 'Trái Đất'), r = E.R + 400;
+  ship.landed = null; ship.thr = 0;
+  ship.pos.copy(E.pos).add(_p.set(1,0,0).multiplyScalar(r));
+  ship.vel.copy(E.vel).add(_v.set(0,0,-1).multiplyScalar(Math.sqrt(E.GM/r)));
+  accel(ship.pos, ship.vel, ship.acc, heat);
+}
+//#ENDPHYS
+
+// ===================== RENDER =====================
+const S = 1e-3;
+const $ = id => document.getElementById(id);
+const isMobileHardware = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.05, 1e8);
+// Tắt antialias và logarithmicDepthBuffer để tránh nghẽn GPU Adreno trên mobile khi bật Desktop mode
+const renderer = new THREE.WebGLRenderer({
+  antialias: false,
+  logarithmicDepthBuffer: false,
+  powerPreference: 'high-performance',
+  stencil: false
+});
+function updateRendererSize() {
+  const maxDpr = isMobileHardware ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(maxDpr);
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+updateRendererSize();
+renderer.domElement.setAttribute('aria-label', 'Mô phỏng không gian Solar Flight');
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+let resizeTimer = 0;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    updateRendererSize();
+    viewSystem.refreshPresets();
+    viewSystem.layoutTape();
+  }, 120);
+});
+const loader = new THREE.TextureLoader();
+const gltfLoader = new THREE.GLTFLoader();
+if (window.MeshoptDecoder && gltfLoader.setMeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const dracoLoader = new THREE.DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+const spaceModelEntries = [];
+let playerShipModel = null;
+const shipForwardRender = new THREE.Vector3();
+const shipUpRender = new THREE.Vector3(0,1,0);
+const modelEarthDir = new THREE.Vector3(1,0,0);
+const modelOrbitOffset = new THREE.Vector3();
+
+function toggleCameraDistance() { viewSystem.toggleDistance(); }
+
+function normalizeGLTFModel(source, targetSize, yawOffset = 0) {
+  const wrapper = new THREE.Group();
+  const model = source;
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  if (Number.isFinite(maxDim) && maxDim > 0) {
+    model.position.sub(center);
+    model.scale.multiplyScalar(targetSize / maxDim);
+    if (yawOffset) model.rotation.y = yawOffset;
+  } else {
+    model.scale.setScalar(0.01);
+  }
+  model.traverse(obj => {
+    if (obj.isMesh) {
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => {
+          m.precision = 'mediump';
+          if (m.map) {
+            m.map.anisotropy = 1;
+            m.map.generateMipmaps = false;
+            m.map.minFilter = THREE.LinearFilter;
+          }
+        });
+      }
+    }
+  });
+  wrapper.add(model);
+  return wrapper;
+}
+
+function loadSpaceModel(config) {
+  gltfLoader.load(encodeURI(config.path), gltf => {
+    const modelRoot = normalizeGLTFModel(gltf.scene, config.size, config.yaw || 0);
+    modelRoot.userData.modelName = config.name;
+    modelRoot.userData.config = config;
+    scene.add(modelRoot);
+    if (config.player) playerShipModel = modelRoot;
+    else spaceModelEntries.push({root:modelRoot, config});
+  }, undefined, error => {
+    console.error('GLB load failed:', config.path, error);
+  });
+}
+
+// Giảm kích thước mô hình tàu (2.4) và ISS (0.95) để cân đối tỷ lệ với Trái Đất (R = 6.371)
+// Xoay đầu tàu (+Z -> -Z) để mũi tàu luôn hướng về phía trước theo hướng bay của camera
+const SPACE_MODELS = [
+  {name:'Space Yacht · Người chơi', path:'asset/texture/space-yacht.glb', size:2.4, player:true, yaw:Math.PI},
+  {name:'Bennu · Asteroid', path:'asset/texture/1999 RQ36 asteroid.glb', size:1.8, kind:'bennu'},
+  {name:'Cassini · Probe', path:'asset/texture/Cassini Assembly.glb', size:0.85, kind:'cassini'},
+  {name:'ISS · Space Station', path:'asset/texture/International Space Station (ISS) (A).glb', size:0.95, kind:'iss'},
+  {name:'James Webb · Telescope', path:'asset/texture/James Webb Space Telescope (B).glb', size:0.9, kind:'jwst'}
+];
+
+function updateSpaceModels() {
+  const earth = bodies.find(b => b.name === 'Trái Đất');
+  const saturn = bodies.find(b => b.name === 'Sao Thổ');
+  const angle = tSec * 2 * Math.PI / (365.256 * 86400);
+  if (earth) modelEarthDir.copy(earth.pos).normalize();
+  spaceModelEntries.forEach(entry => {
+    const {root, config} = entry;
+    const p = root.userData.worldPosition || (root.userData.worldPosition = new THREE.Vector3());
+    if (config.kind === 'iss' && earth) {
+      const orbit = tSec * 2 * Math.PI / 5550;
+      modelOrbitOffset.set(Math.cos(orbit), Math.sin(orbit)*0.35, Math.sin(orbit)).normalize().multiplyScalar(earth.R + 420);
+      p.copy(earth.pos).add(modelOrbitOffset);
+      root.rotation.set(0, orbit, 0);
+    } else if (config.kind === 'jwst' && earth) {
+      p.copy(earth.pos).addScaledVector(modelEarthDir, 1.5e6);
+      root.rotation.y = angle * 0.03;
+    } else if (config.kind === 'cassini' && saturn) {
+      const orbit = tSec * 2 * Math.PI / (16 * 86400);
+      modelOrbitOffset.set(Math.cos(orbit)*180000, Math.sin(orbit)*60000, Math.sin(orbit)*90000);
+      p.copy(saturn.pos).add(modelOrbitOffset);
+      root.rotation.y = orbit;
+    } else if (config.kind === 'bennu') {
+      const a = 168e6, e = 0.204;
+      const r = a * (1 - e*e) / (1 + e * Math.cos(angle));
+      p.set(Math.cos(angle)*r, Math.sin(angle*0.35)*2.5e6, Math.sin(angle)*r);
+      root.rotation.y = angle * 4;
+    }
+    root.position.copy(p).sub(ship.pos).multiplyScalar(S);
+  });
+}
+
+function mat(path, color, basic, extra) {
+  const m = new (basic ? THREE.MeshBasicMaterial : THREE.MeshPhongMaterial)(Object.assign({color, precision: 'mediump'}, extra));
+  loader.load(path, t => {
+    t.anisotropy = 1;
+    if (isMobileHardware) {
+      t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter;
+    }
+    m.map = t;
+    m.color.set(0xffffff);
+    m.needsUpdate = true;
+  }, undefined, () => {});
+  return m;
+}
+scene.add(new THREE.AmbientLight(0x445566, .35));
+const sunLight = new THREE.PointLight(0xffffff, 1.7, 0, 0); scene.add(sunLight);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1e6, 24, 16), mat('asset/texture/stars_milkyway.jpg', 0x000008, true, {side:THREE.BackSide, depthWrite:false, depthTest:false}));
+sky.renderOrder = -1; scene.add(sky);
+
+SPACE_MODELS.forEach(loadSpaceModel);
+
+const unit = new THREE.SphereGeometry(1, isMobileHardware ? 36 : 56, isMobileHardware ? 24 : 32);
+bodies.forEach(b => {
+  b.mesh = new THREE.Mesh(unit, b.sun ? mat('asset/texture/sun.jpg', 0xffaa00, true) : mat('asset/texture/'+b.tex+'.jpg', b.color, false, {shininess:8}));
+  b.mesh.scale.setScalar(b.R*S); scene.add(b.mesh);
+  if (b.sun) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,'rgba(255,220,120,1)'); gr.addColorStop(.3,'rgba(255,150,40,.4)'); gr.addColorStop(1,'rgba(255,100,0,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), blending:THREE.AdditiveBlending, depthWrite:false}));
+    sp.scale.set(5,5,1); b.mesh.add(sp);
+  }
+  if (b.name === 'Sao Thổ') {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 2.3, 64), mat('asset/texture/ring.jpg', 0xcbb88a, false, {transparent:true, side:THREE.DoubleSide, opacity:.85}));
+    ring.rotation.x = Math.PI/2; ring.rotation.y = .47; b.ring = ring; scene.add(ring);
+  }
+  if (!b.sun) {
+    const pts = [];
+    const segs = isMobileHardware ? 128 : 220;
+    for (let k = 0; k <= segs; k++) { const Eq = k/segs*2*Math.PI; const sq = Math.sqrt(1-b.e*b.e), xp = b.a*(Math.cos(Eq)-b.e), yp = b.a*sq*Math.sin(Eq);
+      pts.push(new THREE.Vector3(b.P[0]*xp+b.Q[0]*yp, b.P[2]*xp+b.Q[2]*yp, -(b.P[1]*xp+b.Q[1]*yp)).multiplyScalar(S)); }
+    b.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:b.parent.sun ? 0x00e5ff : 0xffaa55, transparent:true, opacity:.3}));
+    scene.add(b.line);
+  }
+});
+
+// ===================== GAME STATE / UI =====================
+const WARP = [1,5,10,50,100,1e3,1e4,1e5,1e6];
+let wi = 0, sas = 'pro', started = false, paused = true, won = false, target = bodies.find(b => b.name === 'Mặt Trăng');
+const done = new Set(), stable = {}, keys = {};
+let msgT;
+function say(t, ms = 3000) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => m.style.opacity = 0, ms); }
+const missionBodies = planets;
+function drawMis() { $('mis').innerHTML = '<b>QUỸ ĐẠO ỔN ĐỊNH</b><br>' + missionBodies.map(b => `<span class="${done.has(b)?'ok':''}">${done.has(b)?'✔':'○'} ${b.name}</span>`).join('<br>'); }
+const fmtD = km => km >= 1e7 ? (km/149597870.7).toFixed(3)+' AU' : km >= 1e4 ? (km/1000).toFixed(0)+' Mm' : km.toFixed(1)+' km';
+const fmtT = s => {
+  if (!Number.isFinite(s) || s < 0) return '∞';
+  if (s >= 31536000) return (s/31536000).toFixed(1)+' năm';
+  if (s >= 86400) return (s/86400).toFixed(1)+' ngày';
+  if (s >= 3600) return (s/3600).toFixed(1)+' giờ';
+  if (s >= 60) return Math.floor(s/60)+'p '+Math.round(s%60)+'s';
+  return s.toFixed(0)+' s';
+};
+
+// Tính thời gian dự kiến tới mục tiêu (ETA) dựa trên vận tốc tiếp cận & gia tốc hiện tại
+function calcETA(distKm, closingSpeedKmS, thrustAccelKmS2) {
+  if (distKm <= 0) return 'Đã tới';
+  // Nếu đang tăng tốc về phía mục tiêu, tính kết hợp động học s = v0*t + 0.5*a*t^2
+  if (thrustAccelKmS2 > 1e-6) {
+    const v0 = Math.max(0, closingSpeedKmS);
+    const disc = v0 * v0 + 2 * thrustAccelKmS2 * distKm;
+    const t = (-v0 + Math.sqrt(disc)) / thrustAccelKmS2;
+    return fmtT(t);
+  }
+  if (closingSpeedKmS > 0.01) {
+    return fmtT(distKm / closingSpeedKmS);
+  }
+  return 'Đang rời xa';
+}
+
+bodies.forEach(b => { const d = document.createElement('div'); d.className = 'lb'; $('lbs').appendChild(d); b.lb = d; });
+const mkP = document.createElement('div'), mkR = document.createElement('div');
+mkP.className = mkR.className = 'mk'; mkP.textContent = '⊕'; mkP.style.color = '#6dff9c'; mkR.textContent = '⊗'; mkR.style.color = '#ff6b6b'; $('lbs').append(mkP, mkR);
+
+function setSas(s) { sas = s; document.querySelectorAll('#sasR button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
+function setThr(v) { ship.thr = Math.max(0, Math.min(1, v)); $('thr').value = ship.thr*100; $('thrV').textContent = Math.round(ship.thr*100); if (ship.thr > 0 && wi > 3) wi = 3; }
+function nextTarget() { const i = planets.indexOf(target); target = planets[(i+1) % planets.length]; say('Mục tiêu: ' + target.name, 1400); }
+$('thr').oninput = e => setThr(e.target.value/100);
+$('bMax').onclick = () => setThr(1); $('bCut').onclick = () => setThr(0);
+$('bWp').onclick = () => { wi = Math.min(WARP.length-1, wi+1); if (ship.thr > 0) wi = Math.min(wi, 3); };
+$('bWm').onclick = () => wi = Math.max(0, wi-1);
+$('bTgt').onclick = nextTarget; $('bMis').onclick = () => $('mis').style.display = $('mis').style.display === 'block' ? 'none' : 'block'; $('bCam').onclick = toggleCameraDistance;
+document.querySelectorAll('#sasR button').forEach(b => b.onclick = () => setSas(b.dataset.s));
+function hold(id, k) { const el = $(id); const on = e => { e.preventDefault(); keys[k] = true; }, off = e => { e.preventDefault(); keys[k] = false; };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off); }
+hold('bRl', 'KeyQ'); hold('bRr', 'KeyE');
+
+// ===================== VIEW SYSTEM: EXTERNAL / FRONT / PILOT =====================
+const shipQuaternion = new THREE.Quaternion(), cameraQuaternion = new THREE.Quaternion(), cameraPosition = new THREE.Vector3();
+const AX = new THREE.Vector3(1,0,0), AY = new THREE.Vector3(0,1,0), AZ = new THREE.Vector3(0,0,1);
+const _vp = new THREE.Vector3(), _vt = new THREE.Vector3(), _vu = new THREE.Vector3(), _vr = new THREE.Vector3(), _vv = new THREE.Vector3();
+const _qo = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+const _eu = new THREE.Euler(0,0,0,'YXZ'), _m4 = new THREE.Matrix4(), _bb = new THREE.Box3();
+const clampN = (v,a,b) => Math.max(a, Math.min(b, v)), kRate = (r,dt) => r >= 900 ? 1 : 1 - Math.exp(-r*dt);
+function rotShip(axis, ang) { shipQuaternion.multiply(_qs.setFromAxisAngle(axis, ang)); }
+function orbitOffset(out, c, x, y, z) { _eu.set(c.pitch, c.yaw, 0); return out.set(x,y,z).applyQuaternion(_qo.setFromEuler(_eu)).applyQuaternion(shipQuaternion); }
+function lookQuat(out, eye, tgt, up) { _m4.lookAt(eye, tgt, up); return out.setFromRotationMatrix(_m4); }
+
+const ExternalViewController = {   // Góc nhìn từ phía đuôi tàu (+Z), nhìn thẳng về phía mũi tàu (-Z)
+  yaw:0, pitch:0, dist:5.5, near:5.5, far:10, userZoom:false, baseFov:65, fovK:5, posRate:14, quatRate:18,
+  position(out) { const d = this.dist; return orbitOffset(out, this, 0, d*.26, d); },
+  orientation(out, eye) {
+    const d = this.dist, ahead = d*1.6*Math.max(0, 1 - Math.hypot(this.yaw, this.pitch)/.5);
+    _vt.set(0,0,-ahead).applyQuaternion(shipQuaternion); _vu.set(0,1,0).applyQuaternion(shipQuaternion);
+    return lookQuat(out, eye, _vt, _vu);
+  }
+};
+const FrontViewController = {      // Góc điện ảnh từ phía trước tàu (-Z)
+  yaw:0, pitch:0, dist:6.5, near:6.5, far:12, userZoom:false, baseFov:65, fovK:10, posRate:10, quatRate:14,
+  position(out) { const d = this.dist; return orbitOffset(out, this, d*.28, d*.22, -d); },
+  orientation(out, eye) { _vt.set(0,0,0); _vu.set(0,1,0).applyQuaternion(shipQuaternion); return lookQuat(out, eye, _vt, _vu); }
+};
+const PilotViewController = {      // Buồng lái gắn ở mũi tàu nhìn thẳng về phía trước (-Z)
+  yaw:0, pitch:0, ay:0, ap:0, baseFov:75, fovK:6, posRate:999, quatRate:999,
+  position(out) { return out.set(0, .12, -viewSystem.radius*.4).applyQuaternion(shipQuaternion); },
+  orientation(out) { _eu.set(this.ap, this.ay, 0); return out.copy(shipQuaternion).multiply(_qo.setFromEuler(_eu)); }
+};
+const ViewTransitionController = { t:1, snap:true, dur:.7,
+  start() { this.t = 0; },
+  step(dt) { this.t = Math.min(1, this.t + dt/this.dur); return this.t*this.t*(3-2*this.t); } };
+
+const ck = {};
+['Tape','HdgBox','Hdg','Spd','Ref','Alt','Thr','ThrBar','Acc','Eta','Sas','Stat','Tgt','TgtT','Ar','Hor'].forEach(k => ck[k] = $('ck'+k));
+const viewBtns = document.querySelectorAll('#viewBar button[data-v]');
+const SAS_LBL = {free:'TỰ DO', pro:'PRO ⊕', retro:'RETRO ⊖', tgt:'MỤC TIÊU'};
+const VIEW_MSG = {external:'📷 EXTERNAL — góc nhìn phía sau tàu', front:'🎬 FRONT — góc điện ảnh phía trước', pilot:'🧑‍🚀 PILOT — buồng lái ảo'};
+const fmt3 = n => String(Math.round(n)).padStart(3,'0');
+const viewSystem = {
+  ctls:{external:ExternalViewController, front:FrontViewController, pilot:PilotViewController},
+  order:['external','front','pilot'], mode:'external', radius:1.4, radiusReady:false, fov:65, orbitBtn:false, lastLook:0,
+  hdg:0, pit:0, rol:0, ppd:2.5, tapeW:300, tgtOff:false, ticks:[],
+  init() {
+    for (let d = 0; d <= 720; d += 10) { const i = document.createElement('i'); if (d % 30 === 0) { i.className = 'mj'; i.innerHTML = '<b>' + fmt3(d % 360) + '</b>'; } ck.Tape.appendChild(i); this.ticks.push(i); }
+    this.refreshPresets(); this.layoutTape();
+  },
+  layoutTape() { this.tapeW = ck.HdgBox.clientWidth || 260; this.ppd = this.tapeW/120; this.ticks.forEach((t,i) => t.style.left = (i*10*this.ppd) + 'px'); },
+  refreshPresets() {
+    const E = ExternalViewController, F = FrontViewController, fit = this.radius/Math.sin(Math.atan(Math.tan(65*.5*D2R)*Math.min(1, camera.aspect)));
+    E.near = Math.max(4.5, fit*1.35); E.far = Math.max(8.5, fit*2.3);
+    F.near = Math.max(5.5, fit*1.5); F.far = Math.max(10.5, fit*2.6);
+    [E,F].forEach(c => { if (!c.userZoom) c.dist = c.near; });
+  },
+  onModel() {
+    this.radiusReady = true; _bb.setFromObject(playerShipModel);
+    this.radius = clampN(_bb.getSize(_vt).length()*.5, 0.8, 3.0); this.refreshPresets(); ViewTransitionController.snap = true;
+  },
+  setView(id) {
+    if (!this.ctls[id] || id === this.mode) return;
+    if (this.mode === 'pilot') { const P = PilotViewController; P.yaw = P.pitch = 0; }
+    this.mode = id; ViewTransitionController.start();
+    document.body.classList.toggle('view-pilot', id === 'pilot'); if (id === 'pilot') this.layoutTape();
+    viewBtns.forEach(b => { const on = b.dataset.v === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    say(VIEW_MSG[id], 1600);
+  },
+  cycle() { this.setView(this.order[(this.order.indexOf(this.mode) + 1) % 3]); },
+  recenter() { const c = this.ctls[this.mode]; c.yaw = c.pitch = 0; say('⌖ Camera căn giữa', 1000); },
+  clampLook(c) {
+    const pil = c === PilotViewController; c.pitch = clampN(c.pitch, pil ? -1.2 : -1.3, pil ? 1.2 : 1.3);
+    if (pil) c.yaw = clampN(c.yaw, -2, 2); else if (c.yaw > Math.PI) c.yaw -= 2*Math.PI; else if (c.yaw < -Math.PI) c.yaw += 2*Math.PI;
+  },
+  look(dx, dy) { const c = this.ctls[this.mode]; c.yaw -= dx*.006; c.pitch -= dy*.006; this.clampLook(c); this.lastLook = performance.now(); },
+  zoomBy(f) { const c = this.ctls[this.mode]; if (c.dist === undefined) return; c.dist = clampN(c.dist*f, this.radius*1.4, 50); c.userZoom = true; },
+  toggleDistance() {
+    const c = this.ctls[this.mode];
+    if (c.near === undefined) { say('🚀 Buồng lái không có khoảng cách camera — dùng phím mũi tên để nhìn quanh', 2200); return; }
+    c.dist = c.dist < (c.near + c.far)/2 + .01 ? c.far : c.near; c.userZoom = false;
+    say(c.dist === c.near ? '🚀 Camera bám gần tàu' : '🚀 Camera bám xa tàu', 1800);
+  },
+  resetPointers() { ptrs.clear(); drag = orbitDrag = null; pinchOn = false; },
+  update(dt) {
+    if (playerShipModel && !this.radiusReady) this.onModel();
+    const c = (playerShipModel || this.mode === 'pilot') ? this.ctls[this.mode] : PilotViewController;
+    const VT = ViewTransitionController, w = VT.step(dt);
+    const lx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ly = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+    if (lx || ly) { c.yaw -= lx*1.6*dt; c.pitch += ly*1.6*dt; this.clampLook(c); this.lastLook = performance.now(); }
+    if (c === PilotViewController) {
+      if (!lx && !ly && !orbitDrag && !pinchOn && !this.orbitBtn && performance.now() - this.lastLook > 1800) { const f = Math.exp(-2.5*dt); c.yaw *= f; c.pitch *= f; }
+      const s = kRate(16, dt); c.ay += (c.yaw - c.ay)*s; c.ap += (c.pitch - c.ap)*s;
+    }
+    c.position(_vp);
+    let kp, kq;
+    if (VT.snap) { kp = kq = 1; VT.snap = false; }
+    else { const kt = kRate(6, dt); kp = kt + (kRate(c.posRate, dt) - kt)*w; kq = kt + (kRate(c.quatRate, dt) - kt)*w; }
+    cameraPosition.lerp(_vp, kp);
+    c.orientation(_qd, cameraPosition); cameraQuaternion.slerp(_qd, kq);
+    camera.position.copy(cameraPosition); camera.quaternion.copy(cameraQuaternion);
+    this.fov += (c.baseFov + ship.thr*c.fovK - this.fov)*kRate(5, dt);
+    if (Math.abs(camera.fov - this.fov) > .02) { camera.fov = this.fov; camera.updateProjectionMatrix(); }
+    if (playerShipModel) playerShipModel.visible = (this.mode !== 'pilot') && (cameraPosition.lengthSq() > this.radius*this.radius*.35);
+    if (this.mode === 'pilot') this.pilotFrame();
+  },
+  pilotFrame() {
+    _vt.set(0,0,-1).applyQuaternion(shipQuaternion); _vu.set(0,1,0).applyQuaternion(shipQuaternion); _vr.set(1,0,0).applyQuaternion(shipQuaternion);
+    this.hdg = (Math.atan2(-_vt.z, _vt.x)/D2R + 360) % 360; this.pit = Math.asin(clampN(_vt.y, -1, 1)); this.rol = Math.atan2(_vr.y, _vu.y);
+    ck.Tape.style.transform = 'translateX(' + (this.tapeW*.5 - (this.hdg + 360)*this.ppd) + 'px)';
+    ck.Hor.style.transform = 'rotate(' + this.rol + 'rad) translateY(' + (this.pit*28) + 'px)';
+    const th = Math.tan(camera.fov*.5*D2R);
+    _vt.copy(target.mesh.position).sub(camera.position).applyQuaternion(_qc.copy(camera.quaternion).invert());
+    let sx, sy, off = false;
+    if (_vt.z >= 0) { sx = _vt.x; sy = _vt.y; off = true; }
+    else { sx = _vt.x/(-_vt.z)/(th*camera.aspect); sy = _vt.y/(-_vt.z)/th; off = Math.abs(sx) > .9 || Math.abs(sy) > .9; }
+    if (off) { const s = .88/(Math.max(Math.abs(sx), Math.abs(sy)) || 1e-9); sx *= s; sy *= s; ck.Ar.style.transform = 'rotate(' + Math.atan2(-sy, sx) + 'rad)'; }
+    ck.Tgt.style.transform = 'translate(' + ((sx*.5 + .5)*innerWidth) + 'px,' + ((-sy*.5 + .5)*innerHeight) + 'px)';
+    if (off !== this.tgtOff) { this.tgtOff = off; ck.Tgt.classList.toggle('off', off); }
+  },
+  hudTick(ref, el) {
+    if (this.mode !== 'pilot') return;
+    _vv.copy(ship.vel).sub(ref.vel); const spd = _vv.length();
+    ck.Spd.textContent = spd.toFixed(2); ck.Ref.textContent = ref.name; ck.Alt.textContent = fmtD(el.alt);
+    ck.Thr.textContent = Math.round(ship.thr*100) + '%'; ck.ThrBar.style.width = ship.thr*100 + '%';
+    ck.Acc.textContent = (ship.thr*ENGINE.F/ENGINE.mass/G0).toFixed(1) + ' g';
+    ck.Sas.textContent = SAS_LBL[sas];
+    const sg = n => (n >= 0 ? '+' : '') + Math.round(n/D2R);
+    ck.Hdg.textContent = 'HDG ' + fmt3(this.hdg) + '° · PIT ' + sg(this.pit) + '° · ROL ' + sg(this.rol) + '°';
+    let st = 'TRÔI TỰ DO', cl = 'ck-stat';
+    if (ship.landed) st = 'ĐÃ HẠ CÁNH';
+    else if (heat.q > 5e6) { st = 'NHIỆT CAO'; cl += ' warn'; }
+    else if (ship.thr > 0) {
+      _vt.set(0,0,-1).applyQuaternion(shipQuaternion); const dp = spd > 1e-9 ? _vt.dot(_vv)/spd : 1;
+      if (dp < -.5) { st = 'PHANH'; cl += ' brk'; } else if (dp > .5) { st = 'TĂNG TỐC'; cl += ' acc'; } else { st = 'ĐỔI QUỸ ĐẠO'; cl += ' acc'; }
+    }
+    ck.Stat.textContent = st; ck.Stat.className = cl;
+    _vt.copy(target.pos).sub(ship.pos); const dist = Math.max(0, _vt.length() - target.R);
+    _vv.copy(ship.vel).sub(target.vel);
+    const closing = _vt.dot(_vv) / (_vt.length() || 1);
+    const fwdToTgt = _fw.dot(_vt) / (_vt.length() || 1);
+    const thrustAccel = ship.thr > 0 && fwdToTgt > 0.3 ? (ship.thr * ENGINE.F / ENGINE.mass / 1000) * fwdToTgt : 0;
+    const etaStr = calcETA(dist, closing, thrustAccel);
+    ck.Eta.textContent = etaStr;
+    ck.TgtT.textContent = target.name + ' · ' + fmtD(dist) + ' · ETA ' + etaStr;
+  }
+};
+viewBtns.forEach(b => b.onclick = () => viewSystem.setView(b.dataset.v));
+$('bOrb').onclick = () => { viewSystem.orbitBtn = !viewSystem.orbitBtn; $('bOrb').classList.toggle('on', viewSystem.orbitBtn); $('bOrb').setAttribute('aria-pressed', viewSystem.orbitBtn);
+  say(viewSystem.orbitBtn ? '🔄 Kéo = xoay camera (không lái tàu)' : '🔄 Kéo = lái tàu', 1500); };
+$('bRec').onclick = () => viewSystem.recenter();
+viewSystem.init();
+
+let drag = null, orbitDrag = null, pinchOn = false, pD = 0, pX = 0, pY = 0, rD = 0, rX = 0, rY = 0;
+const ptrs = new Map(), cvs = renderer.domElement;
+function readPinch() {
+  let a = null, b = null; for (const p of ptrs.values()) { if (!a) a = p; else { b = p; break; } }
+  if (!b) return false; rD = Math.hypot(a.x - b.x, a.y - b.y); rX = (a.x + b.x)/2; rY = (a.y + b.y)/2; return true;
+}
+cvs.addEventListener('contextmenu', e => e.preventDefault());
+cvs.addEventListener('wheel', e => { e.preventDefault(); viewSystem.zoomBy(Math.exp(clampN(e.deltaY, -120, 120)*.0015)); }, {passive:false});
+cvs.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (ptrs.size >= 2) { drag = orbitDrag = null; if (readPinch()) { pinchOn = true; pD = rD; pX = rX; pY = rY; } return; }
+  const pt = {x:e.clientX, y:e.clientY};
+  if (e.button === 2 || e.altKey || viewSystem.orbitBtn) orbitDrag = pt; else drag = pt;
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinchOn = false; if (ptrs.size === 0) drag = orbitDrag = null; };
+addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
+addEventListener('pointermove', e => {
+  const pp = ptrs.get(e.pointerId); if (pp) { pp.x = e.clientX; pp.y = e.clientY; }
+  if (paused) return;
+  if (pinchOn) { if (readPinch()) { if (pD > 0 && rD > 0) viewSystem.zoomBy(pD/rD); viewSystem.look(rX - pX, rY - pY); pD = rD; pX = rX; pY = rY; } return; }
+  if (orbitDrag) { const dx = e.clientX - orbitDrag.x, dy = e.clientY - orbitDrag.y; orbitDrag.x = e.clientX; orbitDrag.y = e.clientY; viewSystem.look(dx, dy); return; }
+  if (!drag) return;
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (sas !== 'free' && (Math.abs(dx)+Math.abs(dy)) > 0) setSas('free');
+  rotShip(AY, -dx*.004); rotShip(AX, -dy*.004);
+});
+addEventListener('keydown', e => {
+  if (e.code === 'KeyV' && started) toggleCameraDistance();
+  if (started && !e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyC') viewSystem.cycle(); if (e.code === 'KeyR') viewSystem.recenter(); }
+  keys[e.code] = true; if (!started) return;
+  if (e.code === 'KeyZ') setThr(1); if (e.code === 'KeyX') setThr(0);
+  if (e.code === 'Digit1') setSas('free'); if (e.code === 'Digit2') setSas('pro'); if (e.code === 'Digit3') setSas('retro'); if (e.code === 'Digit4') setSas('tgt');
+  if (e.code === 'KeyT') nextTarget(); if (e.code === 'KeyM') $('bMis').onclick();
+  if (e.code === 'Period') $('bWp').onclick(); if (e.code === 'Comma') $('bWm').onclick();
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; viewSystem.resetPointers(); });
+
+const music = new Audio('asset/audio/space_ambient.mp3'); music.loop = true; music.volume = .35;
+$('go').onclick = () => {
+  // Tái sử dụng map hiện tại khi chơi lại thay vì reload lại trang
+  if (won) {
+    won = false;
+    done.clear();
+    for (const k in stable) stable[k] = 0;
+    wi = 0;
+    simAccumulator = 0;
+    spawn();
+    drawMis();
+    setSas('pro');
+    say('🚀 Bắt đầu hành trình mới trên bản đồ hiện tại!', 2500);
+  } else if (!started) {
+    started = true;
+    updateBodies(tSec);
+    spawn();
+    drawMis();
+    setSas('pro');
+  }
+  paused = false; $('menu').style.display = 'none'; clock.getDelta();
+  if (!rafId) rafId = requestAnimationFrame(frame);
+  try { const playPromise = music.play(); if (playPromise && playPromise.catch) playPromise.catch(() => {}); } catch (e) {}
+};
+
+// ===================== VÒNG LẶP =====================
+const clock = new THREE.Clock(), fwdV = new THREE.Vector3(), tv = new THREE.Vector3(), qv = new THREE.Quaternion();
+const cameraForward = new THREE.Vector3();
+const MAX_STEPS_PER_FRAME = isMobileHardware ? 25 : 50;
+let rafId = 0, simAccumulator = 0, effectiveWarp = 1, stableRef = null, lastLabelsAt = 0;
+let hudT = 0;
+function sasStep(dt, ref) {
+  if (sas === 'free') return;
+  const vr = tv.copy(ship.vel).sub(ref.vel);
+  if (sas === 'pro') fwdV.copy(vr); else if (sas === 'retro') fwdV.copy(vr).negate(); else fwdV.copy(target.pos).sub(ship.pos);
+  if (fwdV.lengthSq() < 1e-18) return; fwdV.normalize();
+  cameraForward.set(0,0,-1).applyQuaternion(shipQuaternion);
+  qv.setFromUnitVectors(cameraForward, fwdV).multiply(shipQuaternion);
+  shipQuaternion.slerp(qv, 1 - Math.exp(-4*dt));
+}
+function frame() {
+  rafId = 0;
+  if (document.hidden || paused) return;
+  const dt = Math.min(clock.getDelta(), .05);
+  const rot = 1.2*dt; let any = false;
+  if (keys.KeyW) { rotShip(AX, rot); any = true; } if (keys.KeyS) { rotShip(AX, -rot); any = true; }
+  if (keys.KeyA) { rotShip(AY, rot); any = true; } if (keys.KeyD) { rotShip(AY, -rot); any = true; }
+  if (keys.KeyQ) { rotShip(AZ, rot); any = true; } if (keys.KeyE) { rotShip(AZ, -rot); any = true; }
+  if (any && sas !== 'free') setSas('free');
+  if (keys.ShiftLeft || keys.ShiftRight) setThr(ship.thr + .6*dt); if (keys.ControlLeft || keys.ControlRight) setThr(ship.thr - .6*dt);
+  const ref = refBody(); sasStep(dt, ref);
+  shipQuaternion.normalize(); _fw.set(0,0,-1).applyQuaternion(shipQuaternion);
+
+  // Giới hạn lượng thời gian tích lũy để tránh đứng vòng lặp khi chuyển chế độ màn hình
+  const maxBudget = dt * WARP[wi] * 2;
+  simAccumulator = Math.min(simAccumulator + dt * WARP[wi], maxBudget);
+  let sim = simAccumulator, n = 0;
+  while (sim > 1e-9 && n < MAX_STEPS_PER_FRAME && !ship.crashMsg) {
+    const h = Math.min(sim, maxStep(), 2);
+    if (!Number.isFinite(h) || h <= 0) break;
+    advance(h); sim -= h; n++;
+  }
+  const simmed = simAccumulator - sim;
+  simAccumulator = Math.min(sim, dt * WARP[wi]);
+  effectiveWarp = dt > 0 ? simmed/dt : 0;
+
+  if (ship.crashMsg) {
+    $('flash').style.opacity = .85; setTimeout(() => $('flash').style.opacity = 0, 600);
+    say('💥 ' + ship.crashMsg + ' — hồi sinh ở quỹ đạo Trái Đất', 4000);
+    ship.crashMsg = null; wi = 0; simAccumulator = 0; spawn(); setSas('pro');
+  }
+  if (ship.justLanded) { say('Hạ cánh êm trên ' + ship.justLanded.name, 3000); ship.justLanded = null; wi = 0; }
+  const currentRef = refBody();
+  const el = elements(currentRef);
+  if (stableRef !== currentRef) {
+    if (stableRef) stable[stableRef.name] = 0;
+    stableRef = currentRef;
+  }
+  if (isMissionOrbitCandidate(currentRef, el)) {
+    stable[currentRef.name] = (stable[currentRef.name]||0) + simmed;
+    if (stable[currentRef.name] > 600 && !done.has(currentRef)) {
+      done.add(currentRef); drawMis(); say('✔ Quỹ đạo ổn định quanh ' + currentRef.name);
+      if (done.size === planets.length) win();
+    }
+  } else stable[currentRef.name] = 0;
+
+  hudT -= dt;
+  if (hudT <= 0) { hudT = .1; hud(currentRef, el); viewSystem.hudTick(currentRef, el); }
+  bodies.forEach(b => {
+    b.mesh.position.copy(b.pos).sub(ship.pos).multiplyScalar(S);
+    if (!b.sun) { b.mesh.rotation.y = 2*Math.PI*tSec/(b.rot*3600); b.line.position.copy(b.parent.pos).sub(ship.pos).multiplyScalar(S); }
+    if (b.ring) { b.ring.position.copy(b.mesh.position); b.ring.scale.setScalar(b.R*S); }
+  });
+  sunLight.position.copy(bodies[0].mesh.position);
+
+  shipForwardRender.set(0,0,-1).applyQuaternion(shipQuaternion).normalize();
+  shipUpRender.set(0,1,0).applyQuaternion(shipQuaternion).normalize();
+  if (playerShipModel) { playerShipModel.position.set(0,0,0); playerShipModel.quaternion.copy(shipQuaternion); }
+  viewSystem.update(dt);
+  updateSpaceModels();
+  renderer.render(scene, camera);
+  const now = performance.now();
+  if (started && now - lastLabelsAt >= 100) { labels(); lastLabelsAt = now; }
+  if (!paused && !document.hidden) rafId = requestAnimationFrame(frame);
+}
+
+function labels() {
+  const W = innerWidth, H = innerHeight; camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  const put = (el, v) => { const p = v.clone().project(camera); if (p.z > 1) { el.style.display = 'none'; return false; }
+    el.style.display = 'block'; el.style.left = (p.x*.5+.5)*W + 'px'; el.style.top = (-p.y*.5+.5)*H + 'px'; return true; };
+  bodies.forEach(b => { const rel = b.mesh.position; const on = put(b.lb, rel);
+    if (on) { const d = b.pos.distanceTo(ship.pos); b.lb.textContent = '◦ ' + b.name + (b === target ? '  ' + fmtD(d) : ''); b.lb.className = 'lb' + (b === target ? ' t' : ''); } });
+  const ref = refBody(), vr = tv.copy(ship.vel).sub(ref.vel);
+  if (vr.lengthSq() > 1e-18) { vr.normalize().multiplyScalar(100); put(mkP, vr); vr.negate(); put(mkR, vr); } else { mkP.style.display = mkR.style.display = 'none'; }
+}
+function hud(ref, el) {
+  const rel = tv.copy(ship.vel).sub(ref.vel).length();
+  const d = new Date(J2000 + tSec*1000).toISOString().slice(0,16).replace('T',' ');
+  const toTgt = _vt.copy(target.pos).sub(ship.pos);
+  const dist = Math.max(0, toTgt.length() - target.R);
+  const relVelTgt = tv.copy(ship.vel).sub(target.vel);
+  const closing = toTgt.dot(relVelTgt) / (toTgt.length() || 1);
+  const fwdAlign = _fw.dot(toTgt) / (toTgt.length() || 1);
+  const thrustAccel = ship.thr > 0 && fwdAlign > 0.3 ? (ship.thr * ENGINE.F / ENGINE.mass / 1000) * fwdAlign : 0;
+  const eta = calcETA(dist, closing, thrustAccel);
+
+  $('st').innerHTML = `📅 ${d} &nbsp;⏩<b>×${WARP[wi]}</b><br>` +
+    `🪐 <b>${ref.name}</b> · Cao <b>${fmtD(el.alt)}</b> · v <b>${rel.toFixed(2)}</b> km/s<br>` +
+    `🎯 <b>${target.name}</b>: ${fmtD(dist)} (${closing >= 0 ? '+' : ''}${closing.toFixed(1)} km/s)<br>` +
+    `⏱️ Dự tính tới: <b style="color:#ffd54a">${eta}</b>` +
+    (ship.landed ? ' · <b style="color:#6dff9c">ĐÃ HẠ CÁNH</b>' : '');
+}
+function win() { won = true; paused = true; $('sub').innerHTML = '🏆 Bạn đã đạt quỹ đạo ổn định quanh cả 9 thiên thể!'; $('go').textContent = 'CHƠI LẠI TRÊN MAP NÀY'; $('menu').style.display = 'flex'; }
+
+updateBodies(tSec); camera.position.set(0,0,0);
+renderer.render(scene, camera);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    for (const k in keys) keys[k] = false;
+    viewSystem.resetPointers();
+  } else if (started && !paused && !rafId) {
+    clock.getDelta();
+    rafId = requestAnimationFrame(frame);
+  }
+});
+renderer.domElement.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  paused = true;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  say('Mất ngữ cảnh WebGL. Đang thử khôi phục...', 5000);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  updateRendererSize();
+  if (started && !paused && !rafId) {
+    clock.getDelta();
+    rafId = requestAnimationFrame(frame);
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  music.pause();
+});
+</script>
+</body>
+</html>
