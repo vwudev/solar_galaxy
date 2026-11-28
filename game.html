@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Solar Galaxy – Chế độ Game</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#cfefff;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;font:11px/1.45 ui-monospace,Consolas,monospace;text-shadow:0 0 5px #00e5ff}
+.p{position:absolute;background:rgba(4,12,24,.62);border:1px solid rgba(0,229,255,.3);border-radius:8px;padding:6px 9px}
+#st{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
+#mis{display:none;left:max(8px,env(safe-area-inset-left));top:150px}#mis .ok{color:#6dff9c}
+#msg{position:absolute;top:34%;width:100%;text-align:center;font-size:16px;color:#ffd54a;opacity:0;transition:opacity .4s}
+.lb{position:absolute;transform:translate(-50%,-50%);font-size:10px;color:#9fe;white-space:nowrap;opacity:.85}
+.lb.t{color:#ffb300;font-size:12px;opacity:1;text-shadow:0 0 6px #ffb300}
+.mk{position:absolute;transform:translate(-50%,-50%);font-size:20px;font-weight:700}
+#ctl{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px}
+.g{display:flex;flex-direction:column;gap:6px}.r{display:flex;gap:6px;flex-wrap:wrap}
+button{font:600 13px system-ui;min-width:44px;height:44px;border-radius:10px;border:1px solid rgba(0,229,255,.5);background:rgba(4,20,34,.78);color:#bff;touch-action:manipulation}
+button.on{background:#00e5ff;color:#012}
+#thrW{background:rgba(4,12,24,.62);border:1px solid rgba(0,229,255,.3);border-radius:10px;padding:6px 10px;font-size:11px}
+#thr{width:42vw;max-width:260px;display:block;margin:4px 0}
+#top{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:6px}
+a.nav{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;box-sizing:border-box;border-radius:10px;border:1px solid rgba(0,229,255,.5);background:rgba(4,20,34,.78);color:#bff;font:600 13px system-ui;text-decoration:none}
+#flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none;transition:opacity .6s}
+#menu{position:fixed;inset:0;background:rgba(0,0,10,.88);display:flex;align-items:center;justify-content:center;text-align:center;z-index:9;overflow:auto}
+#menu .b{max-width:560px;padding:18px;font-size:14px;line-height:1.5}
+#menu h1{margin:0 0 6px;color:#00e5ff;letter-spacing:2px}
+#menu small{display:block;opacity:.75;margin:8px 0}
+#go{background:#00e5ff;color:#012;font-size:18px;padding:0 34px;height:50px}
+#asset-status{position:fixed;right:max(8px,env(safe-area-inset-right));top:62px;max-width:min(260px,55vw);font-size:10px;line-height:1.45;pointer-events:none;z-index:3}
+#asset-status b{color:#00e5ff}
+</style>
+<link rel="stylesheet" href="asset/solar-galaxy.css">
+</head>
+<body>
+<div id="engine-error" class="engine-error" role="alert"><div><h2>Không thể tải bộ máy 3D</h2><p>Trình duyệt chưa tải được Three.js. Hãy kiểm tra kết nối mạng hoặc thử tải lại trang.</p><a href="index.html" style="color:#43e8ff">Quay về trang khám phá 2D</a></div></div>
+<div id="hud">
+  <div id="st" class="p" role="status" aria-live="polite"></div>
+  <div id="mis" class="p"></div>
+  <div id="asset-status" class="p">🚀 Đang tải mô hình 3D…</div>
+  <div id="msg"></div>
+  <div id="lbs"></div>
+</div>
+<div id="flash"></div>
+<div id="top">
+  <a class="nav" href="galaxy_3d.html" title="Về chế độ 3D">🌌 3D</a><a class="nav" href="index.html" title="Về trang chủ 2D">🏠</a>
+  <button id="bMis" aria-label="Hiện hoặc ẩn nhiệm vụ" title="Hiện hoặc ẩn nhiệm vụ">📋</button><button id="bTgt" aria-label="Chuyển mục tiêu" title="Chuyển mục tiêu">🎯</button><button id="bCam" aria-label="Đổi khoảng cách camera" title="Đổi khoảng cách camera">📷</button>
+</div>
+<div id="ctl">
+  <div class="g">
+    <div id="thrW">GA <b id="thrV">0</b>%<input id="thr" type="range" min="0" max="100" value="0" aria-label="Mức lực đẩy">
+      <div class="r"><button id="bMax" aria-label="Đẩy tối đa" title="Đẩy tối đa">MAX</button><button id="bCut" aria-label="Ngắt động cơ" title="Ngắt động cơ">CẮT</button></div></div>
+    <div class="r" id="sasR"><button data-s="free">TỰ DO</button><button data-s="pro">PRO ⊕</button><button data-s="retro">RETRO ⊖</button><button data-s="tgt">MỤC TIÊU</button></div>
+  </div>
+  <div class="g" style="align-items:flex-end">
+    <div class="r"><button id="bRl" aria-label="Xoay trái" title="Xoay trái">⟲</button><button id="bRr" aria-label="Xoay phải" title="Xoay phải">⟳</button></div>
+    <div class="r"><button id="bWm" aria-label="Giảm tốc độ mô phỏng" title="Giảm tốc độ mô phỏng">⏪</button><button id="bWp" aria-label="Tăng tốc độ mô phỏng" title="Tăng tốc độ mô phỏng">⏩</button></div>
+  </div>
+</div>
+<div id="menu"><div class="b">
+  <h1>SOLAR FLIGHT</h1>
+  <div id="sub">Mô phỏng cơ học quỹ đạo thật. Vị trí hành tinh là vị trí <b>thực tế hôm nay</b>. Nhiệm vụ: đạt quỹ đạo ổn định quanh Mặt Trăng và 8 hành tinh.</div>
+  <small><b>Cảm ứng / chuột:</b> kéo trên màn hình để xoay hướng · thanh GA = ga (thrust) · SAS tự giữ hướng · ⏪⏩ tua thời gian.<br>
+  <b>Bàn phím:</b> W/S/A/D xoay · Q/E lăn · Shift/Ctrl tăng/giảm ga · Z/X ga tối đa/cắt · 1-4 SAS · T mục tiêu · , . tua thời gian · M nhiệm vụ · V đổi camera gần/xa.</small>
+  <button id="go">BẮT ĐẦU</button>
+  <small><a href="galaxy_3d.html" style="color:#8ef">🌌 Chế độ 3D</a> · <a href="index.html" style="color:#8ef">🏠 Trang 2D</a></small>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';}else{document.documentElement.classList.add('three-unavailable');}"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/libs/meshopt_decoder.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js'"></script>
+<script>
+//#PHYS
+// ===================== HẰNG SỐ & DỮ LIỆU (NASA/JPL) =====================
+const D2R = Math.PI/180, G0 = 9.80665;              // m/s²
+const GM_SUN = 132712440018;                        // km³/s²
+const J2000 = Date.UTC(2000,0,1,12);
+// Quỹ đạo: a(km), e, i, Ω(node), ϖ(kinh độ cận điểm), L(kinh độ trung bình J2000) [độ], chu kỳ T(ngày)
+// atm: [mật độ mặt đất kg/m³, scale height km, đỉnh khí quyển km]
+const DEF = [
+ ['Sao Thủy',22032,2439.7,57.91e6,.2056,7.005,48.33,77.46,252.25,87.969,'mercury',0xb0b0b0,1407.6,null],
+ ['Sao Kim',324859,6051.8,108.21e6,.0067,3.39,76.68,131.53,181.98,224.701,'venus',0xe8cda0,-5832.5,[65,15.9,250]],
+ ['Trái Đất',398600.4,6371,149.6e6,.0167,0,-11.26,102.95,100.46,365.256,'earth',0x4d9de0,23.9345,[1.225,8.5,100]],
+ ['Mặt Trăng',4902.8,1737.4,384400,.0549,5.145,125.08,83.23,218.19,27.3217,'moon',0xaaaaaa,655.7,null,'Trái Đất'],
+ ['Sao Hỏa',42828.4,3389.5,227.92e6,.0935,1.85,49.56,336.04,355.45,686.98,'mars',0xc1440e,24.6229,[.02,11.1,80]],
+ ['Sao Mộc',126686534,69911,778.57e6,.0489,1.304,100.46,14.75,34.40,4332.589,'jupiter',0xd4a06a,9.925,[.16,27,500],null,1],
+ ['Sao Thổ',37931187,58232,1433.53e6,.0565,2.485,113.67,92.43,49.94,10759.22,'saturn',0xe8d5a3,10.656,[.19,59.5,800],null,1],
+ ['Sao Thiên Vương',5793939,25362,2872.46e6,.0457,.772,74.02,170.96,313.23,30685.4,'uranus',0x7ec8e3,-17.24,[.42,27.7,300],null,1],
+ ['Sao Hải Vương',6836529,24622,4495.06e6,.0113,1.769,131.78,44.97,304.88,60189,'neptune',0x3b5ba5,16.11,[.45,20,300],null,1],
+];
+const bodies = [{name:'Mặt Trời',GM:GM_SUN,R:695700,pos:new THREE.Vector3(),vel:new THREE.Vector3(),soi:Infinity,sun:true,top:0}];
+DEF.forEach(d => {
+  const [name,GM,R,a,e,i,Om,vp,L,T,tex,color,rot,atm,parent,gas] = d;
+  const w = (vp-Om)*D2R, O = Om*D2R, ii = i*D2R;
+  const P = [Math.cos(w)*Math.cos(O)-Math.sin(w)*Math.sin(O)*Math.cos(ii), Math.cos(w)*Math.sin(O)+Math.sin(w)*Math.cos(O)*Math.cos(ii), Math.sin(w)*Math.sin(ii)];
+  const Q = [-Math.sin(w)*Math.cos(O)-Math.cos(w)*Math.sin(O)*Math.cos(ii), -Math.sin(w)*Math.sin(O)+Math.cos(w)*Math.cos(O)*Math.cos(ii), Math.cos(w)*Math.sin(ii)];
+  const par = parent ? bodies.find(b => b.name === parent) : bodies[0];
+  bodies.push({name,GM,R,a,e,P,Q,T,M0:(L-vp)*D2R,tex,color,rot,atm,gas,parent:par,
+    n:2*Math.PI/(T*86400), soi:a*Math.pow(GM/par.GM, .4), top:atm?atm[2]:5,
+    pos:new THREE.Vector3(), vel:new THREE.Vector3()});
+});
+const planets = bodies.slice(1);
+
+// Phương trình Kepler M = E - e·sinE (Newton–Raphson) → vị trí & vận tốc (hệ hoàng đạo → hệ three: x, z, -y)
+function kepler(b, t, outP, outV) {
+  const M = (b.M0 + b.n*t) % (2*Math.PI);
+  let E = M + b.e*Math.sin(M);
+  for (let k = 0; k < 7; k++) E -= (E - b.e*Math.sin(E) - M)/(1 - b.e*Math.cos(E));
+  const cE = Math.cos(E), sE = Math.sin(E), sq = Math.sqrt(1-b.e*b.e), f = 1-b.e*cE;
+  const xp = b.a*(cE-b.e), yp = b.a*sq*sE, vx = -b.a*b.n*sE/f, vy = b.a*b.n*sq*cE/f;
+  const ex = b.P[0]*xp+b.Q[0]*yp, ey = b.P[1]*xp+b.Q[1]*yp, ez = b.P[2]*xp+b.Q[2]*yp;
+  const fx = b.P[0]*vx+b.Q[0]*vy, fy = b.P[1]*vx+b.Q[1]*vy, fz = b.P[2]*vx+b.Q[2]*vy;
+  outP.set(ex, ez, -ey); outV.set(fx, fz, -fy);
+}
+const _p = new THREE.Vector3(), _v = new THREE.Vector3();
+function updateBodies(t) {
+  planets.forEach(b => {
+    kepler(b, t, _p, _v);
+    b.pos.copy(b.parent.pos).add(_p); b.vel.copy(b.parent.vel).add(_v);
+  });
+}
+
+// ===================== PHI THUYỀN =====================
+const ENGINE = {F:1.6e6, isp:3000, dry:20000};       // N, s, kg  → ve = Isp·g0
+const ship = {pos:new THREE.Vector3(), vel:new THREE.Vector3(), acc:new THREE.Vector3(),
+  mass:80000, thr:0, landed:null, ldir:new THREE.Vector3(), crashMsg:null};
+let tSec = (Date.now()-J2000)/1000;                   // giây kể từ J2000
+
+// Gia tốc: hấp dẫn n-vật thể (Newton) + lực cản khí quyển + lực đẩy
+const _d = new THREE.Vector3(), _a = new THREE.Vector3(), _fw = new THREE.Vector3();
+function accel(pos, vel, out, heatOut) {
+  out.set(0,0,0);
+  for (const b of bodies) {
+    _d.copy(b.pos).sub(pos);
+    const r2 = _d.lengthSq(), r = Math.sqrt(r2);
+    out.addScaledVector(_d, b.GM/(r2*r));
+    if (b.atm && r < b.R + b.atm[2]) {
+      const h = r - b.R, rho = b.atm[0]*Math.exp(-h/b.atm[1]);          // ρ = ρ0·e^(-h/H)
+      _a.copy(vel).sub(b.vel); const vms = _a.length()*1000;
+      const drag = 0.5*rho*vms*vms*10/ship.mass/1000;                    // ½ρv²·CdA/m  (CdA = 10 m²)
+      if (vms > 0) out.addScaledVector(_a, -drag/(vms/1000));
+      const q = 1.7415e-4*Math.sqrt(rho/2)*vms*vms*vms;                  // Sutton–Graves (Rn = 2 m)
+      if (q > heatOut.q) heatOut.q = q;
+    }
+  }
+  if (ship.thr > 0 && ship.mass > ENGINE.dry) out.addScaledVector(_fw, ship.thr*ENGINE.F/ship.mass/1000);
+}
+const heat = {q:0}, _acc2 = new THREE.Vector3();
+function maxStep() {                                   // bước thời gian thích nghi theo thiên thể gần nhất
+  let h = ship.thr > 0 ? 1 : 1e9;
+  for (const b of bodies) { const d = b.pos.distanceTo(ship.pos); h = Math.min(h, .02*Math.sqrt(d*d*d/b.GM));
+    if (d < b.R*3) h = Math.min(h, Math.max(.02*(d-b.R)/(_a.copy(ship.vel).sub(b.vel).length()+1e-4), 1e-3)); }
+  return Math.max(h, 1e-3);
+}
+// Leapfrog (velocity-Verlet)
+function advance(h) {
+  if (ship.landed) {                                   // đứng yên trên bề mặt (bỏ qua tự quay)
+    const b = ship.landed; tSec += h; updateBodies(tSec);
+    ship.pos.copy(b.pos).addScaledVector(ship.ldir, b.R); ship.vel.copy(b.vel);
+    const g = b.GM/(b.R*b.R), ta = ship.thr*ENGINE.F/ship.mass/1000;
+    if (ta > g*1.02) { ship.landed = null; ship.pos.addScaledVector(ship.ldir, .002); }
+    return;
+  }
+  ship.pos.addScaledVector(ship.vel, h).addScaledVector(ship.acc, .5*h*h);
+  tSec += h; updateBodies(tSec);
+  heat.q = 0; accel(ship.pos, ship.vel, _acc2, heat);
+  ship.vel.addScaledVector(ship.acc, .5*h).addScaledVector(_acc2, .5*h); ship.acc.copy(_acc2);
+  if (ship.thr > 0 && ship.mass > ENGINE.dry) {        // Tsiolkovsky: ṁ = F/(Isp·g0)
+    ship.mass = Math.max(ENGINE.dry, ship.mass - ship.thr*ENGINE.F/(ENGINE.isp*G0)*h);
+    if (ship.mass <= ENGINE.dry) ship.thr = 0;
+  }
+  if (heat.q > 8e6) { ship.crashMsg = 'Lá chắn nhiệt cháy rụi khi vào khí quyển'; return; }
+  for (const b of bodies) {
+    const r = b.pos.distanceTo(ship.pos);
+    if (r < b.R) {
+      const vr = _a.copy(ship.vel).sub(b.vel).length();
+      if (!b.sun && !b.gas && vr < .01) {              // chạm đất nhẹ: < 10 m/s
+        ship.landed = b; ship.ldir.copy(ship.pos).sub(b.pos).normalize(); ship.vel.copy(b.vel);
+        ship.pos.copy(b.pos).addScaledVector(ship.ldir, b.R); ship.thr = 0; ship.justLanded = b; return;
+      }
+      ship.crashMsg = b.sun ? 'Bị Mặt Trời thiêu rụi' : b.gas ? 'Bị áp suất khí quyển nghiền nát' : 'Va chạm ' + (vr*1000).toFixed(0) + ' m/s vào ' + b.name;
+      return;
+    }
+  }
+}
+// Yếu tố quỹ đạo quanh thiên thể tham chiếu: ε = v²/2 − μ/r, e-vector, Pe/Ap
+function refBody() {
+  let best = bodies[0];
+  for (const b of planets) if (b.pos.distanceTo(ship.pos) < b.soi && b.soi < best.soi) best = b;   // SOI Laplace: a(m/M)^0.4
+  return best;
+}
+const _r = new THREE.Vector3(), _w = new THREE.Vector3(), _h = new THREE.Vector3(), _e = new THREE.Vector3();
+function elements(b) {
+  _r.copy(ship.pos).sub(b.pos); _w.copy(ship.vel).sub(b.vel);
+  const r = _r.length(), v = _w.length(), mu = b.GM;
+  if (!Number.isFinite(r) || r < 1e-9 || !Number.isFinite(mu) || mu <= 0) {
+    return {r: Number.isFinite(r) ? r : 0, v, eps: Infinity, e: Infinity, rp: 0, ra: Infinity, alt: -b.R};
+  }
+  const eps = v*v/2 - mu/r;
+  _h.copy(_r).cross(_w);
+  _e.copy(_w).cross(_h).multiplyScalar(1/mu).addScaledVector(_r, -1/r);
+  const e = _e.length(), p = _h.lengthSq()/mu;
+  const rp = p/(1+e);
+  const ra = eps < -1e-12 && e < 1 ? p/(1-e) : Infinity;
+  return {r, v, eps, e, rp, ra, alt:r-b.R};
+}
+function isMissionOrbitCandidate(body, orbit) {
+  return Boolean(body && !body.sun && !ship.landed && orbit &&
+    Number.isFinite(orbit.eps) && orbit.eps < 0 &&
+    Number.isFinite(orbit.rp) && orbit.rp > body.R + body.top);
+}
+function spawn() {                                      // quỹ đạo thấp Trái Đất, 400 km, tròn
+  const E = bodies.find(b => b.name === 'Trái Đất'), r = E.R + 400;
+  ship.landed = null; ship.mass = ENGINE.dry + 60000; ship.thr = 0;
+  ship.pos.copy(E.pos).add(_p.set(1,0,0).multiplyScalar(r));
+  ship.vel.copy(E.vel).add(_v.set(0,0,-1).multiplyScalar(Math.sqrt(E.GM/r)));
+  accel(ship.pos, ship.vel, ship.acc, heat);
+}
+//#ENDPHYS
+
+// ===================== RENDER =====================
+const S = 1e-3;                                         // 1 đơn vị cảnh = 1000 km
+const $ = id => document.getElementById(id);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 1e-4, 1e8);
+const renderer = new THREE.WebGLRenderer({antialias: devicePixelRatio <= 1.5, logarithmicDepthBuffer:true, powerPreference:'high-performance'});
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.domElement.setAttribute('aria-label', 'Mô phỏng không gian Solar Flight');
+document.body.insertBefore(renderer.domElement, document.body.firstChild);
+addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const loader = new THREE.TextureLoader();
+const gltfLoader = new THREE.GLTFLoader();
+if (window.MeshoptDecoder && gltfLoader.setMeshoptDecoder) gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+const dracoLoader = new THREE.DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+const spaceModelEntries = [];
+const spaceModelStatus = {};
+let playerShipModel = null;
+let chaseCameraDistance = 18;
+const shipForwardRender = new THREE.Vector3();
+const shipUpRender = new THREE.Vector3(0,1,0);
+const modelEarthDir = new THREE.Vector3(1,0,0);
+const modelOrbitOffset = new THREE.Vector3();
+
+function toggleCameraDistance() {
+  chaseCameraDistance = chaseCameraDistance === 18 ? 30 : 18;
+  say(chaseCameraDistance === 18 ? '🚀 Camera bám gần tàu' : '🚀 Camera bám xa tàu', 1800);
+}
+
+function setAssetStatus() {
+  const names = Object.keys(spaceModelStatus);
+  const loaded = names.filter(n => spaceModelStatus[n] === 'OK').length;
+  const failed = names.filter(n => spaceModelStatus[n] === 'ERR').length;
+  const el = $('asset-status');
+  if (el) el.innerHTML = `<b>SPACE ASSETS</b><br>${loaded}/${names.length} mô hình đã tải` +
+    (failed ? `<br><span style="color:#ff7b7b">${failed} lỗi tải</span>` : '') +
+    `<br><small>V: đổi góc camera</small>`;
+}
+
+function normalizeGLTFModel(source, targetSize) {
+  const wrapper = new THREE.Group();
+  const model = source;
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z);
+  if (Number.isFinite(maxDim) && maxDim > 0) {
+    model.position.sub(center);
+    model.scale.multiplyScalar(targetSize / maxDim);
+  } else {
+    console.warn('Model không có bounding box hợp lệ; dùng scale dự phòng.');
+    model.scale.setScalar(0.01);
+  }
+  model.traverse(obj => {
+    if (obj.isMesh) {
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+    }
+  });
+  wrapper.add(model);
+  return wrapper;
+}
+
+function loadSpaceModel(config) {
+  spaceModelStatus[config.name] = '…';
+  setAssetStatus();
+  gltfLoader.load(encodeURI(config.path), gltf => {
+    const modelRoot = normalizeGLTFModel(gltf.scene, config.size);
+    modelRoot.userData.modelName = config.name;
+    modelRoot.userData.config = config;
+    scene.add(modelRoot);
+    if (config.player) playerShipModel = modelRoot;
+    else spaceModelEntries.push({root:modelRoot, config});
+    spaceModelStatus[config.name] = 'OK';
+    setAssetStatus();
+  }, undefined, error => {
+    console.error('GLB load failed:', config.path, error);
+    spaceModelStatus[config.name] = 'ERR';
+    setAssetStatus();
+  });
+}
+
+const SPACE_MODELS = [
+  {name:'Space Yacht · Người chơi', path:'asset/texture/space-yacht.glb', size:12, player:true},
+  {name:'Bennu · Asteroid', path:'asset/texture/1999 RQ36 asteroid.glb', size:5.2, kind:'bennu'},
+  {name:'Cassini · Probe', path:'asset/texture/Cassini Assembly.glb', size:3.2, kind:'cassini'},
+  {name:'ISS · Space Station', path:'asset/texture/International Space Station (ISS) (A).glb', size:4.2, kind:'iss'},
+  {name:'James Webb · Telescope', path:'asset/texture/James Webb Space Telescope (B).glb', size:3.2, kind:'jwst'}
+];
+
+function updateSpaceModels() {
+  const earth = bodies.find(b => b.name === 'Trái Đất');
+  const saturn = bodies.find(b => b.name === 'Sao Thổ');
+  const angle = tSec * 2 * Math.PI / (365.256 * 86400);
+  if (earth) modelEarthDir.copy(earth.pos).normalize();
+  spaceModelEntries.forEach(entry => {
+    const {root, config} = entry;
+    const p = root.userData.worldPosition || (root.userData.worldPosition = new THREE.Vector3());
+    if (config.kind === 'iss' && earth) {
+      const orbit = tSec * 2 * Math.PI / 5550;
+      modelOrbitOffset.set(Math.cos(orbit), Math.sin(orbit)*0.35, Math.sin(orbit)).normalize().multiplyScalar(earth.R + 420);
+      p.copy(earth.pos).add(modelOrbitOffset);
+      root.rotation.set(0, orbit, 0);
+    } else if (config.kind === 'jwst' && earth) {
+      p.copy(earth.pos).addScaledVector(modelEarthDir, 1.5e6);
+      root.rotation.y = angle * 0.03;
+    } else if (config.kind === 'cassini' && saturn) {
+      const orbit = tSec * 2 * Math.PI / (16 * 86400);
+      modelOrbitOffset.set(Math.cos(orbit)*180000, Math.sin(orbit)*60000, Math.sin(orbit)*90000);
+      p.copy(saturn.pos).add(modelOrbitOffset);
+      root.rotation.y = orbit;
+    } else if (config.kind === 'bennu') {
+      const a = 168e6, e = 0.204;
+      const r = a * (1 - e*e) / (1 + e * Math.cos(angle));
+      p.set(Math.cos(angle)*r, Math.sin(angle*0.35)*2.5e6, Math.sin(angle)*r);
+      root.rotation.y = angle * 4;
+    }
+    root.position.copy(p).sub(ship.pos).multiplyScalar(S);
+  });
+}
+
+function mat(path, color, basic, extra) {
+  const m = new (basic ? THREE.MeshBasicMaterial : THREE.MeshPhongMaterial)(Object.assign({color}, extra));
+  loader.load(path, t => { m.map = t; m.color.set(0xffffff); m.needsUpdate = true; }, undefined, () => {});
+  return m;
+}
+scene.add(new THREE.AmbientLight(0x445566, .35));
+const sunLight = new THREE.PointLight(0xffffff, 1.7, 0, 0); scene.add(sunLight);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1e6, 32, 32), mat('asset/texture/stars_milkyway.jpg', 0x000008, true, {side:THREE.BackSide, depthWrite:false, depthTest:false}));
+sky.renderOrder = -1; scene.add(sky);
+
+SPACE_MODELS.forEach(loadSpaceModel);
+
+const unit = new THREE.SphereGeometry(1, 64, 32);
+bodies.forEach(b => {
+  b.mesh = new THREE.Mesh(unit, b.sun ? mat('asset/texture/sun.jpg', 0xffaa00, true) : mat('asset/texture/'+b.tex+'.jpg', b.color, false, {shininess:8}));
+  b.mesh.scale.setScalar(b.R*S); scene.add(b.mesh);
+  if (b.sun) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,'rgba(255,220,120,1)'); gr.addColorStop(.3,'rgba(255,150,40,.4)'); gr.addColorStop(1,'rgba(255,100,0,0)'); g.fillStyle = gr; g.fillRect(0,0,128,128);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), blending:THREE.AdditiveBlending, depthWrite:false}));
+    sp.scale.set(5,5,1); b.mesh.add(sp);                // 5 × bán kính Mặt Trời
+  }
+  if (b.name === 'Sao Thổ') {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 2.3, 96), mat('asset/texture/ring.jpg', 0xcbb88a, false, {transparent:true, side:THREE.DoubleSide, opacity:.85}));
+    ring.rotation.x = Math.PI/2; ring.rotation.y = .47; b.ring = ring; scene.add(ring);
+  }
+  if (!b.sun) {                                         // đường quỹ đạo (từ chính các phương trình Kepler)
+    const pts = [];
+    for (let k = 0; k <= 256; k++) { const Eq = k/256*2*Math.PI;       const sq = Math.sqrt(1-b.e*b.e), xp = b.a*(Math.cos(Eq)-b.e), yp = b.a*sq*Math.sin(Eq);
+      pts.push(new THREE.Vector3(b.P[0]*xp+b.Q[0]*yp, b.P[2]*xp+b.Q[2]*yp, -(b.P[1]*xp+b.Q[1]*yp)).multiplyScalar(S)); }
+    b.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:b.parent.sun ? 0x00e5ff : 0xffaa55, transparent:true, opacity:.3}));
+    scene.add(b.line);
+  }
+});
+
+// ===================== GAME STATE / UI =====================
+const WARP = [1,5,10,50,100,1e3,1e4,1e5,1e6];
+let wi = 0, sas = 'pro', started = false, paused = true, won = false, target = bodies.find(b => b.name === 'Mặt Trăng');
+const done = new Set(), stable = {}, keys = {};
+let msgT;
+function say(t, ms = 3000) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => m.style.opacity = 0, ms); }
+const missionBodies = planets;
+function drawMis() { $('mis').innerHTML = '<b>QUỸ ĐẠO ỔN ĐỊNH</b><br>' + missionBodies.map(b => `<span class="${done.has(b)?'ok':''}">${done.has(b)?'✔':'○'} ${b.name}</span>`).join('<br>'); }
+const fmtD = km => km >= 1e7 ? (km/149597870.7).toFixed(3)+' AU' : km >= 1e4 ? (km/1000).toFixed(0)+' Mm' : km.toFixed(1)+' km';
+const fmtT = s => s >= 86400 ? (s/86400).toFixed(1)+' ngày' : s >= 3600 ? (s/3600).toFixed(1)+' giờ' : s.toFixed(0)+' s';
+bodies.forEach(b => { const d = document.createElement('div'); d.className = 'lb'; $('lbs').appendChild(d); b.lb = d; });
+const mkP = document.createElement('div'), mkR = document.createElement('div');
+mkP.className = mkR.className = 'mk'; mkP.textContent = '⊕'; mkP.style.color = '#6dff9c'; mkR.textContent = '⊗'; mkR.style.color = '#ff6b6b'; $('lbs').append(mkP, mkR);
+
+function setSas(s) { sas = s; document.querySelectorAll('#sasR button').forEach(b => b.classList.toggle('on', b.dataset.s === s)); }
+function setThr(v) { ship.thr = Math.max(0, Math.min(1, v)); if (ship.mass <= ENGINE.dry) ship.thr = 0; $('thr').value = ship.thr*100; $('thrV').textContent = Math.round(ship.thr*100); if (ship.thr > 0 && wi > 2) wi = 2; }
+function nextTarget() { const i = planets.indexOf(target); target = planets[(i+1) % planets.length]; say('Mục tiêu: ' + target.name, 1500); }
+$('thr').oninput = e => setThr(e.target.value/100);
+$('bMax').onclick = () => setThr(1); $('bCut').onclick = () => setThr(0);
+$('bWp').onclick = () => { wi = Math.min(WARP.length-1, wi+1); if (ship.thr > 0) wi = Math.min(wi, 2); };
+$('bWm').onclick = () => wi = Math.max(0, wi-1);
+$('bTgt').onclick = nextTarget; $('bMis').onclick = () => $('mis').style.display = $('mis').style.display === 'block' ? 'none' : 'block'; $('bCam').onclick = toggleCameraDistance;
+document.querySelectorAll('#sasR button').forEach(b => b.onclick = () => setSas(b.dataset.s));
+function hold(id, k) { const el = $(id); const on = e => { e.preventDefault(); keys[k] = true; }, off = e => { e.preventDefault(); keys[k] = false; };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointerleave', off); el.addEventListener('pointercancel', off); }
+hold('bRl', 'KeyQ'); hold('bRr', 'KeyE');
+
+// Kéo (chuột hoặc ngón tay) để xoay hướng
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY}; });
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => {
+  if (!drag || paused) return;
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (sas !== 'free' && (Math.abs(dx)+Math.abs(dy)) > 0) setSas('free');
+  camera.rotateY(-dx*.004); camera.rotateX(-dy*.004);
+});
+addEventListener('keydown', e => {
+  if (e.code === 'KeyV' && started) toggleCameraDistance();
+  keys[e.code] = true; if (!started) return;
+  if (e.code === 'KeyZ') setThr(1); if (e.code === 'KeyX') setThr(0);
+  if (e.code === 'Digit1') setSas('free'); if (e.code === 'Digit2') setSas('pro'); if (e.code === 'Digit3') setSas('retro'); if (e.code === 'Digit4') setSas('tgt');
+  if (e.code === 'KeyT') nextTarget(); if (e.code === 'KeyM') $('bMis').onclick();
+  if (e.code === 'Period') $('bWp').onclick(); if (e.code === 'Comma') $('bWm').onclick();
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; drag = null; });
+
+const music = new Audio('asset/audio/space_ambient.mp3'); music.loop = true; music.volume = .35;
+$('go').onclick = () => {
+  if (won) { location.reload(); return; }
+  if (!started) { started = true; updateBodies(tSec); spawn(); drawMis(); setSas('pro'); }
+  paused = false; $('menu').style.display = 'none'; clock.getDelta();
+  if (!rafId) rafId = requestAnimationFrame(frame);
+  try { const playPromise = music.play(); if (playPromise && playPromise.catch) playPromise.catch(() => say('Âm thanh bị trình duyệt chặn — bạn vẫn có thể chơi bình thường', 2500)); } catch (e) {}
+};
+
+// ===================== VÒNG LẶP =====================
+const clock = new THREE.Clock(), fwdV = new THREE.Vector3(), tv = new THREE.Vector3(), qv = new THREE.Quaternion();
+const cameraForward = new THREE.Vector3();
+const MAX_STEPS_PER_FRAME = 80;
+let rafId = 0, simAccumulator = 0, effectiveWarp = 1, stableRef = null, lastLabelsAt = 0;
+let hudT = 0, lastTop = null;
+function sasStep(dt, ref) {
+  if (sas === 'free') return;
+  const vr = tv.copy(ship.vel).sub(ref.vel);
+  if (sas === 'pro') fwdV.copy(vr); else if (sas === 'retro') fwdV.copy(vr).negate(); else fwdV.copy(target.pos).sub(ship.pos);
+  if (fwdV.lengthSq() < 1e-18) return; fwdV.normalize();
+  cameraForward.set(0,0,-1).applyQuaternion(camera.quaternion);
+  qv.setFromUnitVectors(cameraForward, fwdV).multiply(camera.quaternion);
+  camera.quaternion.slerp(qv, 1 - Math.exp(-4*dt));
+}
+function frame() {
+  rafId = 0;
+  if (document.hidden || paused) return;
+  const dt = Math.min(clock.getDelta(), .05);
+  const rot = 1.2*dt; let any = false;
+  if (keys.KeyW) { camera.rotateX(rot); any = true; } if (keys.KeyS) { camera.rotateX(-rot); any = true; }
+  if (keys.KeyA) { camera.rotateY(rot); any = true; } if (keys.KeyD) { camera.rotateY(-rot); any = true; }
+  if (keys.KeyQ) { camera.rotateZ(rot); any = true; } if (keys.KeyE) { camera.rotateZ(-rot); any = true; }
+  if (any && sas !== 'free') setSas('free');
+  if (keys.ShiftLeft || keys.ShiftRight) setThr(ship.thr + .6*dt); if (keys.ControlLeft || keys.ControlRight) setThr(ship.thr - .6*dt);
+  const ref = refBody(); sasStep(dt, ref);
+  _fw.set(0,0,-1).applyQuaternion(camera.quaternion);
+
+  // CPU-budgeted physics: preserve unprocessed simulation time instead of dropping it.
+  simAccumulator += dt * WARP[wi];
+  let sim = simAccumulator, n = 0;
+  while (sim > 1e-9 && n < MAX_STEPS_PER_FRAME && !ship.crashMsg) {
+    const h = Math.min(sim, maxStep(), 2);
+    if (!Number.isFinite(h) || h <= 0) break;
+    advance(h); sim -= h; n++;
+  }
+  const simmed = simAccumulator - sim;
+  simAccumulator = sim;
+  effectiveWarp = dt > 0 ? simmed/dt : 0;
+
+  if (ship.crashMsg) {
+    $('flash').style.opacity = .85; setTimeout(() => $('flash').style.opacity = 0, 600);
+    say('💥 ' + ship.crashMsg + ' — hồi sinh ở quỹ đạo Trái Đất', 4000);
+    ship.crashMsg = null; wi = 0; simAccumulator = 0; spawn(); setSas('pro');
+  }
+  if (ship.justLanded) { say('Hạ cánh êm trên ' + ship.justLanded.name, 3000); ship.justLanded = null; wi = 0; }
+  const currentRef = refBody();
+  const el = elements(currentRef);
+  if (stableRef !== currentRef) {
+    if (stableRef) stable[stableRef.name] = 0;
+    stableRef = currentRef;
+  }
+  // Mission progress only accrues continuously around the same reference body.
+  if (isMissionOrbitCandidate(currentRef, el)) {
+    stable[currentRef.name] = (stable[currentRef.name]||0) + simmed;
+    if (stable[currentRef.name] > 600 && !done.has(currentRef)) {
+      done.add(currentRef); drawMis(); say('✔ Quỹ đạo ổn định quanh ' + currentRef.name);
+      if (done.size === planets.length) win();
+    }
+  } else stable[currentRef.name] = 0;
+
+  hudT -= dt;
+  if (hudT <= 0) { hudT = .1; hud(currentRef, el); }
+  // Floating-origin rendering keeps coordinates numerically stable.
+  bodies.forEach(b => {
+    b.mesh.position.copy(b.pos).sub(ship.pos).multiplyScalar(S);
+    if (!b.sun) { b.mesh.rotation.y = 2*Math.PI*tSec/(b.rot*3600); b.line.position.copy(b.parent.pos).sub(ship.pos).multiplyScalar(S); }
+    if (b.ring) { b.ring.position.copy(b.mesh.position); b.ring.scale.setScalar(b.R*S); }
+  });
+  sunLight.position.copy(bodies[0].mesh.position);
+
+  // Tàu người chơi ở gốc floating-origin; camera mặc định bám sau tàu.
+  shipForwardRender.set(0,0,-1).applyQuaternion(camera.quaternion).normalize();
+  shipUpRender.set(0,1,0).applyQuaternion(camera.quaternion).normalize();
+  if (playerShipModel) {
+    playerShipModel.position.set(0,0,0);
+    playerShipModel.quaternion.copy(camera.quaternion);
+    camera.position.copy(shipForwardRender).multiplyScalar(-chaseCameraDistance)
+      .addScaledVector(shipUpRender, chaseCameraDistance === 18 ? 5 : 8);
+  }
+  updateSpaceModels();
+  renderer.render(scene, camera);
+  const now = performance.now();
+  if (started && now - lastLabelsAt >= 100) { labels(); lastLabelsAt = now; }
+  if (!paused && !document.hidden) rafId = requestAnimationFrame(frame);
+}
+
+function labels() {
+  const W = innerWidth, H = innerHeight; camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  const put = (el, v) => { const p = v.clone().project(camera); if (p.z > 1) { el.style.display = 'none'; return false; }
+    el.style.display = 'block'; el.style.left = (p.x*.5+.5)*W + 'px'; el.style.top = (-p.y*.5+.5)*H + 'px'; return true; };
+  bodies.forEach(b => { const rel = b.mesh.position; const on = put(b.lb, rel);
+    if (on) { const d = b.pos.distanceTo(ship.pos); b.lb.textContent = '◦ ' + b.name + (b === target ? '  ' + fmtD(d) : ''); b.lb.className = 'lb' + (b === target ? ' t' : ''); } });
+  const ref = refBody(), vr = tv.copy(ship.vel).sub(ref.vel);
+  if (vr.lengthSq() > 1e-18) { vr.normalize().multiplyScalar(100); put(mkP, vr); vr.negate(); put(mkR, vr); } else { mkP.style.display = mkR.style.display = 'none'; }
+}
+function hud(ref, el) {
+  const rel = tv.copy(ship.vel).sub(ref.vel).length(), dv = ENGINE.isp*G0/1000*Math.log(ship.mass/ENGINE.dry);
+  const d = new Date(J2000 + tSec*1000).toISOString().slice(0,16).replace('T',' ');
+  const tg = target.pos.distanceTo(ship.pos), tgv = tv.copy(ship.vel).sub(target.vel).length();
+  $('st').innerHTML = `📅 ${d} UTC &nbsp;⏩×${WARP[wi]} <small>(thực ${effectiveWarp.toFixed(1)}×)</small><br>` +
+    `TC: <b>${ref.name}</b> · độ cao <b>${fmtD(el.alt)}</b><br>` +
+    `v rel <b>${rel.toFixed(3)}</b> km/s<br>` +
+    `Pe <b>${fmtD(el.rp-ref.R)}</b> · Ap <b>${el.eps<0 ? fmtD(el.ra-ref.R) : '∞ (thoát)'}</b> · e ${el.e.toFixed(3)}<br>` +
+    `Khối lượng ${(ship.mass/1000).toFixed(1)} t · Δv còn <b>${dv.toFixed(1)}</b> km/s<br>` +
+    `🎯 ${target.name}: ${fmtD(tg)} · ${tgv.toFixed(2)} km/s` +
+    (ship.landed ? '<br><b style="color:#6dff9c">ĐÃ HẠ CÁNH</b>' : '');
+}
+function win() { won = true; paused = true; $('sub').innerHTML = '🏆 Bạn đã đạt quỹ đạo ổn định quanh cả 9 thiên thể!'; $('go').textContent = 'CHƠI LẠI'; $('menu').style.display = 'flex'; }
+
+updateBodies(tSec); camera.position.set(0,0,0);
+renderer.render(scene, camera);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+    for (const k in keys) keys[k] = false;
+    drag = null;
+  } else if (started && !paused && !rafId) {
+    clock.getDelta();
+    rafId = requestAnimationFrame(frame);
+  }
+});
+renderer.domElement.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  paused = true;
+  say('Mất ngữ cảnh WebGL. Hãy tải lại trang để khôi phục mô phỏng.', 10000);
+});
+window.addEventListener('pagehide', () => {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  music.pause();
+});
+</script>
+</body>
+</html>
