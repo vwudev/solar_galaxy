@@ -106,7 +106,7 @@ body:has(.main-header) { min-height: 100dvh; }
   #st { top: max(58px, env(safe-area-inset-top)); font-size: 10px; }
   #mis { top: max(180px, calc(env(safe-area-inset-top) + 170px)); font-size: 10px; }
   #top { gap: 4px; }
-  #top button, #top a.nav { min-width: 40px; height: 40px; padding-inline: 8px; }
+  #top button, #top a.nav { min-width: 40px; min-height: 40px; height: 40px; padding-inline: 8px; }
   .lb { font-size: 9px; }
 }
 @media (max-width: 420px) {

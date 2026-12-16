@@ -989,7 +989,6 @@
             .info-panel { width: 100%; min-width: 0; height: 42%; flex: none; border-left: 0; border-top: 1px solid var(--border); overflow-y: auto; }
             #footer { display: none; }
         }
-        @media (max-width: 420px) { .btn-view-3d span { display: none; } }
     </style>
 <link rel="stylesheet" href="asset/solar-galaxy.css">
 </head>
@@ -1025,10 +1024,10 @@
         <div class="sim-date" id="sim-date">—</div>
     </div>
     <div class="header-actions">
-        <button class="btn-view-3d" onclick="goTo3D()" title="Chế độ 3D">
+        <button class="btn-view-3d" onclick="goTo3D()" title="Chế độ 3D" aria-label="Chế độ 3D">
             <i class="fas fa-cube"></i><span>3D</span>
         </button>
-        <button class="btn-view-3d btn-game" onclick="goGame()" title="Chế độ game bay vũ trụ">
+        <button class="btn-view-3d btn-game" onclick="goGame()" title="Chế độ game bay vũ trụ" aria-label="Chế độ game bay vũ trụ">
             <i class="fas fa-gamepad"></i><span>GAME</span>
         </button>
     </div>
@@ -1045,25 +1044,25 @@
         </div>
 
         <div id="camera-rig">
-            <div class="sun-sphere" onclick="focusSun()" title="Mặt Trời"></div>
+            <div class="sun-sphere" onclick="focusSun()" title="Mặt Trời" aria-label="Xem thông tin Mặt Trời"></div>
         </div>
 
         <!-- Controls -->
         <div class="controls">
-            <div class="control-btn" onclick="pauseOrbits(true)" title="Tạm dừng" id="pauseBtn">
-                <i class="fas fa-pause"></i>
+            <div class="control-btn" onclick="pauseOrbits(true)" title="Tạm dừng" id="pauseBtn" aria-label="Tạm dừng quỹ đạo">
+                ⏸
             </div>
-            <div class="control-btn" onclick="pauseOrbits(false)" title="Tiếp tục" id="playBtn">
-                <i class="fas fa-play"></i>
+            <div class="control-btn" onclick="pauseOrbits(false)" title="Tiếp tục" id="playBtn" aria-label="Tiếp tục quỹ đạo">
+                ▶
             </div>
-            <div class="control-btn" onclick="resetView()" title="Đặt lại">
-                <i class="fas fa-home"></i>
+            <div class="control-btn" onclick="resetView()" title="Đặt lại" aria-label="Đặt lại góc nhìn">
+                ⌂
             </div>
-            <div class="control-btn" onclick="toggleOrbits()" title="Hiện/ẩn quỹ đạo" id="orbitToggleBtn">
-                <i class="fas fa-circle-dot"></i>
+            <div class="control-btn" onclick="toggleOrbits()" title="Hiện/ẩn quỹ đạo" id="orbitToggleBtn" aria-label="Hiện hoặc ẩn quỹ đạo">
+                ◉
             </div>
-            <div class="control-btn" onclick="toggleNightMode()" title="Chế độ sáng/tối" id="nightBtn">
-                <i class="fas fa-moon"></i>
+            <div class="control-btn" onclick="toggleNightMode()" title="Chế độ sáng/tối" id="nightBtn" aria-label="Bật hoặc tắt chế độ ban đêm">
+                ☾
             </div>
         </div>
 
@@ -1109,8 +1108,8 @@
                         <span class="planet-type-badge" id="p-type"></span>
                     </div>
                 </div>
-                <div class="close-btn" id="closeBtn" onclick="resetView()">
-                    <i class="fas fa-times"></i>
+                <div class="close-btn" id="closeBtn" onclick="resetView()" aria-label="Đóng thông tin hành tinh">
+                    ×
                 </div>
             </div>
 

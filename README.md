@@ -28,6 +28,7 @@ Không nên mở trực tiếp bằng `file://`; các đường dẫn asset và 
 
 - `ENGINEERING_AUDIT.md`: kiểm toán source, thay đổi và giới hạn xác minh.
 - `TEST_PLAN.md`: checklist QA/UAT.
+- `UPDATE_PLAN.md`: lộ trình cập nhật theo phiên và tiêu chí nghiệm thu.
 - `asset/solar-galaxy.css`: lớp UI/UX dùng chung (đường dẫn thực tế trong gói).
 
 ## Lưu ý release

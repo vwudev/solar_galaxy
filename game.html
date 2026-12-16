@@ -74,12 +74,13 @@ body.view-pilot #cockpit{display:block}
   #st{padding:4px 7px;width:195px;max-width:calc(100vw - 108px)}
   #mis{top:96px;width:165px;padding:4px 7px}
   #top{flex-direction:column;gap:4px}
-  a.nav,#top button{min-width:34px;height:34px;font-size:11px;padding:0 6px}
-  #viewBar{top:calc(max(8px,env(safe-area-inset-top)) + 194px);gap:3px}
+  a.nav,#top button{min-width:34px;min-height:34px;height:34px;font-size:11px;padding:0 6px}
+  #viewBar{top:calc(max(8px,env(safe-area-inset-top)) + 224px);gap:3px}
   #viewBar button{min-width:36px;height:30px;font-size:9px;padding:0 2px}
   #ctl{padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));gap:4px}
   button{min-width:33px;height:33px;font-size:11px;border-radius:8px;padding:0 5px}
   #thrW{padding:4px 6px;font-size:10px;width:146px}
+  #ctl #thr{width:100%;max-width:100%;box-sizing:border-box}
   #sasR button{font-size:10px;padding:0 5px;height:30px}
   .ck-hdg{top:96px;width:160px}
   .ck-hv{top:120px;font-size:9.5px}
@@ -157,6 +158,9 @@ body.view-pilot #cockpit{display:block}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/libs/meshopt_decoder.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js'"></script>
 <script>
+if (!window.THREE || !THREE.GLTFLoader || !THREE.DRACOLoader) {
+  document.documentElement.classList.add('three-unavailable');
+} else {
 //#PHYS
 // ===================== HẰNG SỐ & DỮ LIỆU (NASA/JPL) =====================
 const D2R = Math.PI/180, G0 = 9.80665;              // m/s²
@@ -847,7 +851,9 @@ function hud(ref, el) {
   const thrustAccel = ship.thr > 0 && fwdAlign > 0.3 ? (ship.thr * ENGINE.F / ENGINE.mass / 1000) * fwdAlign : 0;
   const eta = calcETA(dist, closing, thrustAccel);
 
-  $('st').innerHTML = `📅 ${d} &nbsp;⏩<b>×${WARP[wi]}</b><br>` +
+  const requestedWarp = WARP[wi].toLocaleString('vi-VN');
+  const actualWarp = Math.max(0, effectiveWarp).toLocaleString('vi-VN', {maximumFractionDigits: 0});
+  $('st').innerHTML = `📅 ${d} &nbsp;⏩<b>×${requestedWarp}</b> · thực tế ×<b>${actualWarp}</b><br>` +
     `🪐 <b>${ref.name}</b> · Cao <b>${fmtD(el.alt)}</b> · v <b>${rel.toFixed(2)}</b> km/s<br>` +
     `🎯 <b>${target.name}</b>: ${fmtD(dist)} (${closing >= 0 ? '+' : ''}${closing.toFixed(1)} km/s)<br>` +
     `⏱️ Dự tính tới: <b style="color:#ffd54a">${eta}</b>` +
@@ -886,6 +892,7 @@ window.addEventListener('pagehide', () => {
   rafId = 0;
   music.pause();
 });
+}
 </script>
 </body>
 </html>
