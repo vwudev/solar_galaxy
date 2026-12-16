@@ -131,6 +131,18 @@ Chưa đánh dấu production-ready cho tới khi hoàn thành manual UAT:
 - Giấy phép Bennu và ISS không có metadata giấy phép trong chính GLB; cần xác minh nguồn tải trước khi public/commercial release.
 - Browser E2E không chạy được trong sandbox do trình duyệt chặn điều hướng localhost (`ERR_BLOCKED_BY_ADMINISTRATOR`). Vì vậy chưa xác nhận render hình ảnh, hướng trục model, camera framing, hay hiệu năng trên Chrome thực tế.
 
+## 8. Rà soát và cập nhật ngày 2026-12-16
+
+Đã xem lại mã và kiểm tra giao diện ở desktop 1920×1080, mobile 390×844. Các lỗi được xác nhận và xử lý trong đợt vá:
+
+- Trang 3D không hoàn tất fallback khi CDN chính và dự phòng cùng lỗi; overlay tải có thể che luôn thông báo lỗi. Đã thêm trạng thái lỗi rõ ràng và chặn khởi tạo khi thiếu thư viện bắt buộc.
+- Tuổi thọ thiên thạch được khởi tạo là 1 giây dù cấu hình `maxLife` là 6–10 giây. Đã dùng cùng khoảng thời gian làm tuổi thọ thực.
+- Bộ nút game trên mobile bị vùng chạm tối thiểu 44px làm chồng lên thanh góc nhìn; đã thu gọn vùng điều khiển và ngăn thanh trượt ga tràn khung.
+- HUD game chỉ hiển thị warp đã chọn dù bộ tích phân giới hạn tốc độ xử lý. Đã hiển thị thêm warp thực tế quan sát được.
+- Nút điều hướng và điều khiển chính ở trang 2D phụ thuộc Font Awesome nên thành nút trống khi CDN bị chặn. Đã giữ nhãn văn bản và thay glyph điều khiển bằng ký tự tích hợp.
+
+Trong môi trường kiểm tra hiện tại, các CDN không phân giải được tên máy chủ; vì vậy trạng thái lỗi/fallback có thể kiểm tra nhưng chưa thể xác nhận kết xuất Three.js, mô hình GLB, âm thanh hoặc hiệu năng GPU. Các hạng mục cần kiểm tra trên thiết bị thật được giữ ở các Phiên 1.2–1.3 trong `UPDATE_PLAN.md`.
+
 ### Giới hạn kỹ thuật
 - Quỹ đạo Bennu/Cassini/ISS/JWST trong game là vị trí minh họa để tạo hoạt cảnh, không phải ephemeris chính xác.
 - Space Yacht không có nội thất buồng lái riêng được xác nhận. Game dùng camera bám tàu gần/xa thay vì giả định có cockpit interior.

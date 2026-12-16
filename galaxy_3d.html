@@ -192,7 +192,7 @@
 </head>
 
 <body>
-<div id="engine-error" class="engine-error" role="alert"><div><h2>Không thể tải bộ máy 3D</h2><p>Trình duyệt chưa tải được Three.js. Hãy kiểm tra kết nối mạng hoặc thử tải lại trang.</p><a href="index.html" style="color:#43e8ff">Quay về trang khám phá 2D</a></div></div>
+<div id="engine-error" class="engine-error" role="alert"><div><h2>Không thể tải bộ máy 3D</h2><p>Trình duyệt chưa tải được thư viện 3D cần thiết. Hãy kiểm tra kết nối mạng hoặc thử tải lại trang.</p><a href="index.html" style="color:#43e8ff">Quay về trang khám phá 2D</a></div></div>
 
     <!-- Loading -->
     <div id="loading">
@@ -269,14 +269,19 @@
     </div>
 
     <!-- ===== THREE.JS ===== -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';document.documentElement.classList.add('three-cdn-fallback')"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/libs/meshopt_decoder.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js'"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.128.0/examples/js/libs/meshopt_decoder.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js" onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.128.0/examples/js/controls/PointerLockControls.js';}else{document.documentElement.classList.add('three-unavailable');document.getElementById('loading').style.display='none';}"></script>
 
     <script>
+        if (!window.THREE || !THREE.GLTFLoader || !THREE.DRACOLoader || !THREE.OrbitControls || !THREE.PointerLockControls) {
+            document.documentElement.classList.add('three-unavailable');
+            const loading = document.getElementById('loading');
+            if (loading) loading.style.display = 'none';
+        } else {
         // ================================================================
         //  HELPERS
         // ================================================================
@@ -939,10 +944,11 @@
 
             const dir = new THREE.Vector3(0, 0, 0).sub(group.position).normalize();
             const speed = CONFIG.meteorSpeedBase + Math.random() * CONFIG.meteorSpeedRange;
+            const maxLife = 6 + Math.random() * 4;
             group.userData = {
                 velocity: dir.multiplyScalar(speed),
-                life: 1,
-                maxLife: 6 + Math.random() * 4,
+                life: maxLife,
+                maxLife,
                 hasEnteredAtmosphere: false,
                 hasExploded: false,
                 name: METEOR_NAMES[Math.floor(Math.random() * METEOR_NAMES.length)]
@@ -1332,6 +1338,7 @@
         });
 
         console.log('🚀 Solar Galaxy 3D loaded');
+        }
     </script>
 </body>
 

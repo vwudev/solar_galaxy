@@ -17,6 +17,7 @@
 | 2D-04 | Mở và đóng lightbox | Ảnh hiển thị; click nền/close đóng được |
 | 2D-05 | Dùng Tab + Enter/Space | Các control legacy có thể truy cập bằng bàn phím |
 | 2D-06 | Màn hình 360–430 px | Không che nút chính; vùng chạm đủ lớn |
+| 2D-07 | Chặn CDN icon/font | Nút 3D, GAME và các điều khiển chính vẫn nhận biết được |
 
 ## B. Trang 3D — `galaxy_3d.html`
 
@@ -33,6 +34,7 @@
 | 3D-07 | Chờ meteor bị loại khỏi scene | GPU resource được dispose; không tăng dần vô hạn |
 | 3D-08 | Chuyển tab nền 30 giây rồi quay lại | Animation dừng nền và tiếp tục bình thường |
 | 3D-09 | Mất WebGL context (nếu có thể mô phỏng) | Có thông báo dễ hiểu, không tiếp tục loop lỗi |
+| 3D-12 | Chặn CDN Three.js và thư viện dự phòng | Ẩn loading, hiện hướng dẫn lỗi và liên kết quay lại 2D |
 
 ## C. Game — `game.html`
 
@@ -53,6 +55,8 @@
 | GM-13 | Mở game và đợi tải asset | HUD hiển thị trạng thái tải đủ 5 mô hình GLB |
 | GM-19 | Kiểm tra Cassini và James Webb | Meshopt decoder giải nén thành công, không báo thiếu decoder |
 | GM-20 | Kiểm tra ISS | Draco decoder giải nén thành công, không báo lỗi KHR_draco_mesh_compression |
+| GM-21 | Màn hình 390×844 | Thanh góc nhìn không chồng lên điều hướng; thanh ga nằm trong panel |
+| GM-22 | Chọn warp cao | HUD hiển thị warp đã chọn và tốc độ mô phỏng thực tế |
 | GM-14 | Bay quanh Trái Đất | ISS và James Webb xuất hiện ở vị trí mô phỏng |
 | GM-15 | Bay tới vùng Sao Thổ | Cassini xuất hiện trong cảnh |
 | GM-16 | Quan sát vùng quỹ đạo trong | Bennu xuất hiện và chuyển động quanh Mặt Trời |
